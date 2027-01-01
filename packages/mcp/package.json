@@ -1,6 +1,6 @@
 {
   "name": "@norescan/mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Universal Model Context Protocol (MCP) server for norescan",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

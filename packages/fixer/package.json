@@ -1,6 +1,6 @@
 {
   "name": "@norescan/fixer",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Autonomous test diagnostic, blast-radius error localization, and auto-fix engine for NoReScan",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

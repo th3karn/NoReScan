@@ -1,6 +1,6 @@
 {
   "name": "@norescan/fingerprint",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Cryptographic SHA-256 fingerprinting and change detection for norescan",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

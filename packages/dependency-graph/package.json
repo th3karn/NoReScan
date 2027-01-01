@@ -1,6 +1,6 @@
 {
   "name": "@norescan/dependency-graph",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Module dependency graph, blast-radius calculation, and conservative invalidation for norescan",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -20,3 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Portable Agent Skill (`skills/norescan-memory`):** Open Agent Skills specification standard for persistent codebase memory.
 - **Universal Agent Adapters (`@norescan/agent-adapters`):** Installers for Google Antigravity, Cursor, Claude Code, OpenAI Codex, and VS Code.
 
+
+## v0.1.3
+
+See the generated GitHub release notes for changes.
