@@ -38,7 +38,7 @@ export function diffFingerprints(
     const prev = previous.get(path);
     if (!prev || prev.status === 'deleted') {
       potentialAdded.push(curr);
-    } else if (prev.contentHash === curr.contentHash) {
+    } else if (prev.status === 'valid' && prev.contentHash === curr.contentHash) {
       unchanged.push(curr);
     } else {
       modified.push(curr);
