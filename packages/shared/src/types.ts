@@ -254,7 +254,7 @@ export interface CheckoutSession {
   plan: PlanTier;
   amountMinor: number;
   currency: 'INR' | 'USD';
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export interface VerifiedWebhookEvent {
