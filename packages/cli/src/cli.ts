@@ -7,12 +7,33 @@ import fs from 'node:fs/promises';
 
 async function backupSecret(): Promise<string> {
   if (process.env.NORESCAN_BACKUP_PASSPHRASE) return process.env.NORESCAN_BACKUP_PASSPHRASE;
+  if (process.env.NORESCAN_BACKUP_KEYRING === '1') {
+    const { execFileSync } = await import('node:child_process');
+    const opts: import('node:child_process').ExecFileSyncOptionsWithStringEncoding = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
+    try {
+      if (process.platform === 'darwin') return execFileSync('/usr/bin/security',
+        ['find-generic-password','-s','NoReScan Backup','-w'], opts).trimEnd();
+      if (process.platform === 'linux') return execFileSync('/usr/bin/secret-tool',
+        ['lookup','service','norescan-backup'], opts).trimEnd();
+      if (process.platform === 'win32') return execFileSync(path.join(process.env.SystemRoot!, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+        ['-NoProfile','-NonInteractive','-Command',
+          "(Get-Secret -Name 'NoReScanBackup' -AsPlainText -ErrorAction Stop)"], opts).trimEnd();
+    } catch { throw new Error('Unable to retrieve backup secret from OS storage'); }
+    throw new Error('Unsupported backup keyring platform');
+  }
   if (!process.stdin.isTTY) throw new Error('Set NORESCAN_BACKUP_PASSPHRASE');
   const { createInterface } = await import('node:readline/promises');
   const input = createInterface({ input: process.stdin, terminal: true });
   process.stderr.write('Backup passphrase: ');
   try { return await input.question(''); }
   finally { input.close(); process.stderr.write('\n'); }
+}
+
+async function teamRequest(core: NoReScanCore, op: string, params: object) {
+  const account = core.auth.credentialsStore.getActiveAccount();
+  if (!account) throw new Error('Login required for cloud teams');
+  await core.auth.verifiedStatus();
+  return core.auth.cloudClient.request('/rest/v1/rpc/norescan_team', account.token, { op, ...params });
 }
 
 export function createProgram(): Command {
@@ -1663,18 +1684,34 @@ export function createProgram(): Command {
 
   const teamCmd = program.command('team').description('Team workspace administration, invitations, and centralized agent configs');
 
+  teamCmd.command('accept <orgId>')
+    .description('Accept a cloud invitation for your verified email address')
+    .action(async (orgId, options, cmd) => {
+      const { core, output } = getCore(cmd);
+      try {
+        const org = await teamRequest(core, 'accept', {org:orgId});
+        output.success('team:accept', 'Joined ' + org.name, org);
+      } catch (err: any) {
+        output.error('team:accept', err.message);
+        process.exitCode = 1;
+      } finally { core.close(); }
+    });
+
   teamCmd
     .command('create <orgName>')
+    .option('--cloud', 'Use the Supabase team workspace instead of local SQLite')
     .description('Create a team organization workspace')
     .option('--seats <seats>', 'Allocated seats (default: 5)', '5')
     .action(async (orgName, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const user = (await core.auth.verifiedStatus()).account;
-        if (!await core.loadConfig()) throw new Error('Run norescan init first');
+        const user = core.auth.whoami().account;
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
         const ownerId = user?.userId || 'usr_owner';
-        const seats = parseInt(options.seats, 10) || 5;
-        const org = core.teams.createOrganization(orgName, ownerId, 'team', seats);
+        const seats = Number(options.seats);
+        if (!Number.isSafeInteger(seats) || seats < 1) throw new Error('Invalid seats');
+        const org = options.cloud ? await teamRequest(core, 'create', {title_input: orgName, capacity: seats})
+          : core.teams.createOrganization(orgName, ownerId, 'team', seats);
 
         if (cmd.optsWithGlobals().json) {
           output.success('team:create', 'Team workspace created', org);
@@ -1691,13 +1728,16 @@ export function createProgram(): Command {
 
   teamCmd
     .command('invite <orgId> <email>')
+    .option('--cloud', 'Use the Supabase team workspace instead of local SQLite')
     .description('Invite a developer to a team organization workspace')
-    .option('--role <role>', 'Member role: owner, admin, member, read_only', 'member')
+    .option('--role <role>', 'Member role: admin, member, read_only', 'member')
     .action(async (orgId, email, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        if (!await core.loadConfig()) throw new Error('Run norescan init first');
-        const member = core.teams.inviteMember(orgId, email, options.role);
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
+        const member = options.cloud ? await teamRequest(core, 'invite', {
+          org:orgId, invite_email:email, invite_role:options.role,
+        }) : core.teams.inviteMember(orgId, email, options.role);
         if (cmd.optsWithGlobals().json) {
           output.success('team:invite', `Invited ${email}`, member);
         } else {
@@ -1713,12 +1753,13 @@ export function createProgram(): Command {
 
   teamCmd
     .command('config <orgId>')
+    .option('--cloud', 'Use the Supabase team workspace instead of local SQLite')
     .description('Generate centralized team agent configs (.cursorrules and AGENTS.md)')
     .action(async (orgId, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        if (!await core.loadConfig()) throw new Error('Run norescan init first');
-        const org = core.teams.getOrganization(orgId);
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
+        const org = options.cloud ? await teamRequest(core, 'config', {org:orgId}) : core.teams.getOrganization(orgId);
         if (!org) throw new Error('Unknown organization');
         const config = core.teams.generateTeamAgentConfig(org);
         if (cmd.optsWithGlobals().json) {
