@@ -4,7 +4,13 @@ import { IgnoreEngine } from './ignore.js';
 import { computeFingerprint, FileFingerprint } from '@norescan/fingerprint';
 import { assertPathContained, normalizePath, defaultLogger, NoReScanConfig } from '@norescan/shared';
 
+export interface FingerprintCache {
+  read(path: string, identity: string): FileFingerprint | undefined;
+  write(path: string, identity: string, fp: FileFingerprint): void;
+}
+
 export interface ScanOptions {
+  cache?: FingerprintCache;
   projectRoot: string;
   config?: Partial<NoReScanConfig>;
   onProgress?: (scannedCount: number, currentPath: string) => void;
@@ -32,7 +38,7 @@ export class FileScanner {
   private maxFileSizeBytes: number;
   private ignoreEngine: IgnoreEngine;
 
-  constructor(options: ScanOptions) {
+  constructor(private options: ScanOptions) {
     this.projectRoot = normalizePath(path.resolve(options.projectRoot));
     const maxKb = options.config?.maxFileSizeKb ?? 2048;
     this.maxFileSizeBytes = maxKb * 1024;
@@ -108,7 +114,14 @@ export class FileScanner {
               await this.walkDirectory(relPath, results, stats, onProgress);
             }
           } else if (stat.isFile()) {
-            await this.processFile(relPath, stat.size, results, stats, onProgress);
+            const identity = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');
+          const cached = stat.size <= this.maxFileSizeBytes && this.options.cache?.read(relPath, identity);
+          if (cached) {
+            results.set(relPath, cached);
+            onProgress?.(results.size, relPath);
+            continue;
+          }
+          await this.processFile(relPath, stat.size, results, stats, onProgress);
           }
         } catch {
           // Symlink points outside root or is broken -> safe skip
@@ -128,9 +141,18 @@ export class FileScanner {
 
         try {
           const stat = await fs.stat(path.join(this.projectRoot, relPath));
+          const identity = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');
+          const cached = stat.size <= this.maxFileSizeBytes && this.options.cache?.read(relPath, identity);
+          if (cached) {
+            results.set(relPath, cached);
+            onProgress?.(results.size, relPath);
+            continue;
+          }
           await this.processFile(relPath, stat.size, results, stats, onProgress);
-        } catch {
-          // File might have been removed concurrently
+          const fp = results.get(relPath);
+          if (fp) this.options.cache?.write(relPath, identity, fp);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
         }
       }
     }
