@@ -193,7 +193,7 @@ export class AnalysisRepository {
 
   public getLatestByFileId(fileId: string): FileAnalysis | null {
     const stmt = this.db.db.prepare(`
-      SELECT * FROM analyses WHERE file_id = ? ORDER BY created_at DESC LIMIT 1;
+      SELECT * FROM analyses WHERE file_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1;
     `);
     const row = stmt.get(fileId) as Record<string, unknown> | undefined;
     if (!row) return null;
