@@ -1,19 +1,40 @@
 name: CI
 
 on:
+  workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: macOS image for a manual verification
+        type: choice
+        options: [macos-15-intel, macos-latest, macos-15]
+        default: macos-15-intel
+  schedule:
+    - cron: '27 3 * * 1'
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-node:
     name: Node Test (${{ matrix.os }})
+    timeout-minutes: 20
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # One macOS allocation runs Node and all Python versions. Weekly runs cover Apple Silicon.
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - ${{ inputs.mac_runner || (github.event_name == 'schedule' && 'macos-latest') || 'macos-15-intel' }}
         node-version: [22.x]
 
     steps:
@@ -43,13 +64,45 @@ jobs:
       - name: Run unit & integration tests
         run: pnpm test
 
+
+      - name: Set up macOS Python 3.10
+        if: runner.os == 'macOS'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Test macOS Python SDK on 3.10
+        if: runner.os == 'macOS'
+        run: python -m unittest discover -s sdk/python/tests -p "*.py"
+
+      - name: Set up macOS Python 3.11
+        if: runner.os == 'macOS'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Test macOS Python SDK on 3.11
+        if: runner.os == 'macOS'
+        run: python -m unittest discover -s sdk/python/tests -p "*.py"
+
+      - name: Set up macOS Python 3.12
+        if: runner.os == 'macOS'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test macOS Python SDK on 3.12
+        if: runner.os == 'macOS'
+        run: python -m unittest discover -s sdk/python/tests -p "*.py"
+
   test-python:
-    name: Python SDK Test (${{ matrix.os }})
+    name: Python SDK Test (${{ matrix.os }}, ${{ matrix.python-version }})
+    timeout-minutes: 20
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ['3.10', '3.11', '3.12']
 
     steps:

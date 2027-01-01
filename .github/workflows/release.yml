@@ -15,6 +15,7 @@ on:
           - patch
           - minor
           - major
+          - retry
 
 concurrency:
   group: norescan-npm-release
@@ -49,7 +50,12 @@ jobs:
         env:
           BUMP: ${{ inputs.bump }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$BUMP" = retry ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            version=$(node -p "require('./package.json').version")
+            test "$(git rev-parse "v$version^{commit}")" = "$GITHUB_SHA"
+            node scripts/release.mjs check "v$version"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             test "$GITHUB_REF" = refs/heads/main
             node scripts/release.mjs bump "$BUMP"
           else
@@ -60,6 +66,9 @@ jobs:
       - name: Run build
         run: pnpm build
 
+      - name: Type check
+        run: pnpm typecheck
+
       - name: Run tests
         run: pnpm test
 
@@ -67,7 +76,7 @@ jobs:
         run: node scripts/release.mjs pack
 
       - name: Persist version and tag
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.bump != 'retry'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -80,7 +89,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          npm install -g npm@11
+          npm install -g npm@11 --ignore-scripts
           if [ -n "$NODE_AUTH_TOKEN" ]; then
             echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > ~/.npmrc
           fi
