@@ -67,6 +67,20 @@ describe('NoReScanCore Integration Lifecycle', { timeout: 30000 }, () => {
     expect(scan2.added).toBe(0);
   });
 
+  it('repairs missing analyses and reconstructs backed up edges', async () => {
+    const { EncryptedMemoryEngine } = await import('../src/crypto.js');
+    await core.init('demo-app');
+    await core.scan();
+    const archive = await EncryptedMemoryEngine.createBackup(core, 'temporary-pass');
+    expect(archive.metadata.edgesCount).toBeGreaterThan(0);
+    core.db.db.exec('DELETE FROM dependencies; DELETE FROM analyses;');
+    await EncryptedMemoryEngine.restoreBackup(core, archive, 'temporary-pass');
+    expect(core.graph.getDirectDependencies('src/auth/auth.controller.ts')).toContain('src/auth/auth.service.ts');
+    core.db.db.exec('DELETE FROM analyses;');
+    expect((await core.scan()).modified).toBe(3);
+    expect((await core.scan({force:true})).modified).toBe(3);
+  });
+
   it('detects single file modification and applies conservative invalidation', async () => {
     await core.init('demo-app');
     await core.scan();
@@ -84,7 +98,9 @@ describe('NoReScanCore Integration Lifecycle', { timeout: 30000 }, () => {
     expect(scan3.invalidatedDependents).toBe(1); // auth.controller.ts marked stale!
 
     const status3 = core.getStatus();
-    expect(status3.staleAnalyses).toBe(1); // auth.controller.ts is stale
+    expect(status3.staleAnalyses).toBe(1);
+    await core.scan();
+    expect(core.getStatus().staleAnalyses).toBe(0); // auth.controller.ts is stale
   });
 
   it('computes diff, hot files, and blast radius accurately', async () => {
