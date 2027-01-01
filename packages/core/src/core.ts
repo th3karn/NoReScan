@@ -18,7 +18,7 @@ import {
 } from '@norescan/database';
 import { FileScanner } from '@norescan/scanner';
 import { diffFingerprints, computeFingerprint } from '@norescan/fingerprint';
-import { CodeAnalyzer } from '@norescan/analyzer';
+import { CodeAnalyzer, CURRENT_ANALYZER_VERSION, CURRENT_SCHEMA_VERSION } from '@norescan/analyzer';
 import {
   DependencyGraph,
   resolveImportSpecifier,
@@ -217,6 +217,8 @@ export class NoReScanCore {
 
     const migrator = new DatabaseMigrator(this.db);
     migrator.migrate();
+    this.teams = new TeamWorkspaceManager(this.db);
+    this.marketplace = new ExtensionRegistry(this.db);
 
     this.projectRepo = new ProjectRepository(this.db);
     this.fileRepo = new FileRepository(this.db);
@@ -241,11 +243,14 @@ export class NoReScanCore {
     this.reloadDependencyGraph();
   }
 
-  private reloadDependencyGraph(): void {
+  public reloadDependencyGraph(): void {
     if (!this.depRepo || !this.config || !this.fileRepo) return;
     try {
       const allFiles = this.fileRepo.getAllByProject(this.config.projectId);
+      const sources = new Map(Array.from(allFiles.values(), f => [f.id, f]));
+      this.graph.clear();
       for (const f of allFiles.values()) {
+        if (f.status === 'deleted') continue;
         this.graph.addNode(f.relativePath);
       }
 
@@ -253,13 +258,16 @@ export class NoReScanCore {
       for (const edge of edges) {
         if (edge.targetPath) {
           // Resolve source file path
-          const sourceFile = this.fileRepo.getById(edge.sourceFileId);
-          if (sourceFile) {
+          const sourceFile = sources.get(edge.sourceFileId);
+          if (sourceFile && sourceFile.status !== 'deleted' && allFiles.get(edge.targetPath)?.status !== 'deleted') {
             this.graph.addEdge(sourceFile.relativePath, edge.targetPath);
           }
         }
       }
-    } catch { }
+    } catch (error) {
+      defaultLogger.warn('Unable to reload dependency graph', error);
+      throw error;
+    }
   }
 
   private ensureInitialized(): void {
@@ -277,7 +285,20 @@ export class NoReScanCore {
     this.ensureInitialized();
     const startTime = Date.now();
 
+    this.db.db.exec('CREATE TABLE IF NOT EXISTS scan_cache(path TEXT PRIMARY KEY, identity TEXT, checked INTEGER, fingerprint TEXT)');
+    const lookup = this.db.db.prepare('SELECT fingerprint FROM scan_cache WHERE path=? AND identity=? AND checked BETWEEN ? AND ?');
+    const put = this.db.db.prepare('INSERT OR REPLACE INTO scan_cache VALUES(?,?,?,?)');
     const scanner = new FileScanner({
+      cache: {
+        read: (path, identity) => {
+          if (options.force) return;
+          const row = lookup.get(path, identity, startTime - 3600000, startTime);
+          if (row) {
+            try { return JSON.parse(String(row.fingerprint)); } catch { return; }
+          }
+        },
+        write: (path, identity, fp) => put.run(path, identity, startTime, JSON.stringify(fp)),
+      },
       projectRoot: this.projectRoot,
       config: this.config,
     });
@@ -285,18 +306,29 @@ export class NoReScanCore {
 
     const scanResult = await scanner.scan();
     const currentFingerprints = scanResult.fingerprints;
+    this.db.db.prepare('DELETE FROM scan_cache WHERE checked < ?').run(startTime - 3600000);
 
     // Load previous file snapshots
     const previousSnapshots = this.fileRepo.getAllByProject(this.config.projectId);
-    const diff = options.force
-      ? {
-        unchanged: [],
-        modified: Array.from(currentFingerprints.values()),
-        added: [],
-        deleted: [],
-        renamed: [],
+    for (const file of previousSnapshots.values()) {
+      if (file.status !== 'valid') continue;
+      const analysis = this.analysisRepo.getLatestByFileId(file.id);
+      if (options.force || !analysis || analysis.status !== 'valid' ||
+          analysis.contentHash !== file.contentHash || analysis.analyzerVersion !== CURRENT_ANALYZER_VERSION ||
+          analysis.schemaVersion !== CURRENT_SCHEMA_VERSION) file.status = 'stale';
+    }
+    const diff = diffFingerprints(currentFingerprints, previousSnapshots);
+
+    // Invalidate importers before removing the old graph nodes.
+    for (const old of [...diff.deleted, ...diff.renamed.map(r => r.from)]) {
+      for (const dependent of this.graph.getDirectDependents(old.relativePath)) {
+        const snapshot = previousSnapshots.get(dependent);
+        if (!snapshot || !currentFingerprints.has(dependent)) continue;
+        this.fileRepo.updateStatus(snapshot.id, 'stale');
+        this.analysisRepo.markStaleByFileId(snapshot.id);
       }
-      : diffFingerprints(currentFingerprints, previousSnapshots);
+      this.depRepo.replaceFileDependencies(this.config.projectId, old.id, []);
+    }
 
     // Handle deleted files
     for (const deleted of diff.deleted) {
@@ -398,6 +430,8 @@ export class NoReScanCore {
 
       this.depRepo.replaceFileDependencies(this.config.projectId, savedSnapshot.id, resolvedEdges);
     }
+
+    this.reloadDependencyGraph();
 
     // Index polyglot ecosystems, package dependencies, commands, and workspaces
     try {

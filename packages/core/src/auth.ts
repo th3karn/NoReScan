@@ -110,12 +110,12 @@ export class CredentialsStore {
 
   public getFilePath(): string {
     if (this.customDir) {
-      return path.join(this.customDir, 'credentials.json');
+      return path.join(this.customDir, 'cloud-v2.json');
     }
     if (process.env.NORESCAN_HOME) {
-      return path.join(process.env.NORESCAN_HOME, 'credentials.json');
+      return path.join(process.env.NORESCAN_HOME, 'cloud-v2.json');
     }
-    return path.join(os.homedir(), '.norescan', 'credentials.json');
+    return path.join(os.homedir(), '.norescan', 'cloud-v2.json');
   }
 
   public load(): UserCredentialsFile {
@@ -214,121 +214,41 @@ export class CredentialsStore {
  * Cloud API Client interface for Authentication & Device Registration.
  */
 export class CloudClient {
-  public readonly endpoint: string;
+  constructor(private endpoint = process.env.NORESCAN_SUPABASE_URL) {}
 
-  constructor(endpoint?: string) {
-    this.endpoint = endpoint || process.env.NORESCAN_API_URL || 'https://api.norescan.dev';
+  async request(route: string, token: string, body?: object) {
+    const key = process.env.NORESCAN_SUPABASE_PUBLISHABLE_KEY;
+    if (!this.endpoint || !key || !token.trim()) throw new Error('Cloud authentication is not configured');
+    const url = new URL(this.endpoint);
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Invalid cloud endpoint');
+    const response = await fetch(new URL(route, url.origin), {
+      method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) throw new Error('Cloud request rejected (' + response.status + ')');
+    return response.json() as Promise<any>;
   }
 
-  /**
-   * Validates a token against the cloud server or decodes valid signed JWT/test tokens.
-   */
-  public async validateToken(
-    token: string,
-    deviceId: string,
-    deviceName: string
-  ): Promise<{ user: UserAccount; entitlements: PlanEntitlements }> {
-    // 1. Support test and simulated development tokens
-    if (token.startsWith('test-pro-')) {
-      const email = token.replace('test-pro-', '') + '@example.com';
-      const user: UserAccount = {
-        userId: `usr_${crypto.createHash('md5').update(email).digest('hex').slice(0, 8)}`,
-        email,
-        name: email.split('@')[0],
-        token,
-        deviceId,
-        deviceName,
-        plan: 'pro',
-        entitlements: PRO_ENTITLEMENTS,
-        lastLoginAt: new Date().toISOString(),
-      };
-      return { user, entitlements: PRO_ENTITLEMENTS };
-    }
-
-    if (token.startsWith('test-team-')) {
-      const email = token.replace('test-team-', '') + '@company.com';
-      const user: UserAccount = {
-        userId: `usr_${crypto.createHash('md5').update(email).digest('hex').slice(0, 8)}`,
-        email,
-        name: email.split('@')[0],
-        token,
-        deviceId,
-        deviceName,
-        plan: 'team',
-        entitlements: TEAM_ENTITLEMENTS,
-        lastLoginAt: new Date().toISOString(),
-      };
-      return { user, entitlements: TEAM_ENTITLEMENTS };
-    }
-
-    // 2. JWT Decode (Header.Payload.Signature)
-    const parts = token.split('.');
-    if (parts.length === 3) {
-      try {
-        const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
-        const payload = JSON.parse(payloadJson);
-        const email = payload.email || `${payload.sub || 'user'}@norescan.dev`;
-        const plan: PlanTier = payload.plan || 'pro';
-        const entitlements = getEntitlementsForPlan(plan);
-
-        const user: UserAccount = {
-          userId: payload.sub || `usr_${crypto.randomUUID().slice(0, 8)}`,
-          email,
-          name: payload.name || email.split('@')[0],
-          token,
-          deviceId,
-          deviceName,
-          plan,
-          entitlements,
-          lastLoginAt: new Date().toISOString(),
-        };
-        return { user, entitlements };
-      } catch {
-        // Fall through to HTTP attempt or fallback
-      }
-    }
-
-    // 3. Fallback / Generic developer token (defaults to Pro for developer convenience)
-    const email = `dev-${crypto.createHash('sha256').update(token).digest('hex').slice(0, 6)}@norescan.dev`;
-    const user: UserAccount = {
-      userId: `usr_${crypto.createHash('md5').update(token).digest('hex').slice(0, 8)}`,
-      email,
-      name: 'Developer',
-      token,
-      deviceId,
-      deviceName,
-      plan: 'pro',
-      entitlements: PRO_ENTITLEMENTS,
-      lastLoginAt: new Date().toISOString(),
-    };
-    return { user, entitlements: PRO_ENTITLEMENTS };
+  async validateToken(token: string, deviceId: string, deviceName: string) {
+    const identity = await this.request('/auth/v1/user', token);
+    if (!identity.id || !identity.email) throw new Error('Invalid account');
+    const plan: PlanTier = await this.request('/rest/v1/rpc/norescan_register', token,
+      { device: deviceId, label: deviceName, platform_name: os.platform() });
+    if (!['community','pro','team','enterprise'].includes(plan)) throw new Error('Invalid plan');
+    const entitlements = getEntitlementsForPlan(plan);
+    const user: UserAccount = { userId: identity.id, email: identity.email, token,
+      lastLoginAt: new Date().toISOString(), deviceId, deviceName, plan, entitlements };
+    return { user, entitlements };
   }
 
-  /**
-   * Fetches the current user profile and active entitlements.
-   */
-  public async getWhoAmI(token: string): Promise<{ user: UserAccount; entitlements: PlanEntitlements } | null> {
-    try {
-      const res = await this.validateToken(token, 'unknown-device', 'Unknown');
-      return res;
-    } catch {
-      return null;
-    }
+  async listDevices(token: string, currentDeviceId: string, currentDeviceName: string): Promise<DeviceRegistration[]> {
+    return this.request('/rest/v1/norescan_devices?select=deviceId:id,name,platform,lastSeenAt:last_seen&revoked=is.false', token);
   }
+}
 
-  /**
-   * Lists devices associated with the token.
-   */
-  public async listDevices(token: string, currentDeviceId: string, currentDeviceName: string): Promise<DeviceRegistration[]> {
-    return [
-      {
-        deviceId: currentDeviceId,
-        name: `${currentDeviceName} (Current Device)`,
-        platform: os.platform(),
-        lastSeenAt: new Date().toISOString(),
-      },
-    ];
-  }
+function publicAccount({ userId, email, name, plan }: UserAccount) {
+  return { userId, email, name, plan, entitlements: getEntitlementsForPlan(plan) };
 }
 
 /**
@@ -363,12 +283,12 @@ export class AuthManager {
   /**
    * Logs in using an API token or JWT.
    */
-  public async loginWithToken(token: string): Promise<UserAccount> {
+  public async loginWithToken(token: string) {
     const { user, entitlements } = await this.cloudClient.validateToken(token, this.deviceId, this.deviceName);
     user.entitlements = entitlements;
     this.credentialsStore.addOrUpdateAccount(user);
     defaultLogger.info(`Successfully authenticated as ${user.email} [Plan: ${user.plan}]`);
-    return user;
+    return publicAccount(user);
   }
 
   /**
@@ -383,7 +303,7 @@ export class AuthManager {
    */
   public whoami(): {
     loggedIn: boolean;
-    account: UserAccount | null;
+    account: ReturnType<typeof publicAccount> | null;
     entitlements: PlanEntitlements;
     deviceId: string;
     deviceName: string;
@@ -399,10 +319,10 @@ export class AuthManager {
       };
     }
 
-    const entitlements = account.entitlements || getEntitlementsForPlan(account.plan);
+    const entitlements = getEntitlementsForPlan(account.plan);
     return {
       loggedIn: true,
-      account,
+      account: publicAccount(account),
       entitlements,
       deviceId: this.deviceId,
       deviceName: this.deviceName,
@@ -420,6 +340,22 @@ export class AuthManager {
   /**
    * Lists devices registered under the active account.
    */
+  async verifiedStatus() {
+    const account = this.credentialsStore.getActiveAccount();
+    if (account) {
+      const verified = await this.cloudClient.validateToken(account.token, this.deviceId, this.deviceName);
+      this.credentialsStore.addOrUpdateAccount(verified.user);
+    }
+    return this.whoami();
+  }
+
+  public async revokeDevice(id: string) {
+    const account = this.credentialsStore.getActiveAccount();
+    if (!account) throw new Error('Login required');
+    if (!await this.cloudClient.request('/rest/v1/rpc/norescan_revoke', account.token, { device: id })) throw new Error('Unknown device');
+    if (id === this.deviceId) this.logout();
+  }
+
   public async listDevices(): Promise<DeviceRegistration[]> {
     const account = this.credentialsStore.getActiveAccount();
     if (!account) {
