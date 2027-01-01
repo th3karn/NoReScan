@@ -1,10 +1,16 @@
+import type { NoReScanDatabase } from '@norescan/database';
 import { ExtensionManifest, defaultLogger } from '@norescan/shared';
 
 export class ExtensionRegistry {
   private extensions: Map<string, ExtensionManifest> = new Map();
 
-  constructor() {
+  constructor(private db?: NoReScanDatabase) {
     this.registerBuiltInExtensions();
+    if (!db) return;
+    db.db.exec('CREATE TABLE IF NOT EXISTS local_extensions (name TEXT PRIMARY KEY, manifest TEXT NOT NULL)');
+    for (const row of db.db.prepare('SELECT * FROM local_extensions').all()) {
+      this.extensions.set(String(row.name), JSON.parse(String(row.manifest)));
+    }
   }
 
   private registerBuiltInExtensions(): void {
@@ -52,6 +58,7 @@ export class ExtensionRegistry {
     if (!manifest.name || !manifest.version) {
       throw new Error('Extension manifest requires name and version.');
     }
+    this.db?.db.prepare('INSERT OR REPLACE INTO local_extensions VALUES (?, ?)').run(manifest.name, JSON.stringify(manifest));
     this.extensions.set(manifest.name, manifest);
     defaultLogger.info(`Registered marketplace extension: ${manifest.name}@${manifest.version}`);
   }

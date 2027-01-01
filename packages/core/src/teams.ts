@@ -1,3 +1,4 @@
+import type { NoReScanDatabase } from '@norescan/database';
 import crypto from 'node:crypto';
 import {
   Organization,
@@ -15,6 +16,20 @@ const ROLE_HIERARCHY: Record<OrgRole, number> = {
 };
 
 export class TeamWorkspaceManager {
+  constructor(private db?: NoReScanDatabase) {
+    if (!db) return;
+    db.db.exec('CREATE TABLE IF NOT EXISTS local_teams (id TEXT PRIMARY KEY, org TEXT NOT NULL, members TEXT NOT NULL)');
+    for (const row of db.db.prepare('SELECT * FROM local_teams').all()) {
+      this.organizations.set(String(row.id), JSON.parse(String(row.org)));
+      this.members.set(String(row.id), JSON.parse(String(row.members)));
+    }
+  }
+
+  private save(id: string): void {
+    this.db?.db.prepare('INSERT OR REPLACE INTO local_teams VALUES (?, ?, ?)')
+      .run(id, JSON.stringify(this.organizations.get(id)), JSON.stringify(this.members.get(id)));
+  }
+
   private organizations: Map<string, Organization> = new Map();
   private members: Map<string, OrganizationMember[]> = new Map(); // key = orgId
 
@@ -45,6 +60,7 @@ export class TeamWorkspaceManager {
       joinedAt: new Date().toISOString(),
     };
     this.members.set(org.id, [ownerMember]);
+    this.save(org.id);
 
     defaultLogger.info(`Created organization ${org.name} (${org.id}) with ${seats} seats.`);
     return org;
@@ -62,6 +78,7 @@ export class TeamWorkspaceManager {
    * Invites a new developer into the team organization workspace.
    */
   public inviteMember(orgId: string, email: string, role: OrgRole = 'member'): OrganizationMember {
+    if (!['admin','member','read_only'].includes(role)) throw new Error('Invalid invitation role');
     const org = this.getOrganization(orgId);
     if (!org) throw new Error(`Organization ${orgId} not found.`);
 
@@ -85,6 +102,7 @@ export class TeamWorkspaceManager {
 
     currentMembers.push(newMember);
     this.members.set(orgId, currentMembers);
+    this.save(orgId);
     defaultLogger.info(`Invited ${email} [role: ${role}] to ${org.name}`);
     return newMember;
   }
@@ -101,6 +119,7 @@ export class TeamWorkspaceManager {
       throw new Error('Cannot change the role of the organization owner.');
     }
     member.role = newRole;
+    this.save(orgId);
     return true;
   }
 
@@ -113,6 +132,7 @@ export class TeamWorkspaceManager {
     }
     currentMembers.splice(idx, 1);
     this.members.set(orgId, currentMembers);
+    this.save(orgId);
     return true;
   }
 

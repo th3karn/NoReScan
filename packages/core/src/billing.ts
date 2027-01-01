@@ -8,7 +8,7 @@ import {
   SubscriptionStatus,
   defaultLogger,
 } from '@norescan/shared';
-import { getEntitlementsForPlan } from './auth.js';
+import { AuthManager, getEntitlementsForPlan } from './auth.js';
 
 export interface CreateCheckoutInput {
   plan: PlanTier;
@@ -25,156 +25,66 @@ export interface BillingProvider {
   cancelSubscription(subscriptionId: string): Promise<{ success: boolean; status: SubscriptionStatus }>;
 }
 
-/**
- * Razorpay Billing Provider (Domestic India: UPI, NetBanking, Cards)
- */
-export class RazorpayProvider implements BillingProvider {
-  public readonly name: BillingProviderName = 'razorpay';
-  private keyId: string;
-  private keySecret: string;
+function matches(expected: string, supplied: string) {
+  return /^[a-f0-9]{64}$/i.test(supplied) &&
+    crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(supplied, 'hex'));
+}
 
-  constructor(keyId = 'rzp_test_default', keySecret = 'rzp_sec_default') {
-    this.keyId = keyId;
-    this.keySecret = keySecret;
+abstract class RemoteProvider implements BillingProvider {
+  abstract readonly name: BillingProviderName;
+  constructor(private auth = new AuthManager()) {}
+
+  private async request(action: string, params: object) {
+    const account = this.auth.credentialsStore.getActiveAccount();
+    if (!account) throw new Error('Login required');
+    return this.auth.cloudClient.request('/functions/v1/norescan-billing', account.token,
+      { action, provider: this.name, ...params });
   }
 
-  public async createCheckoutSession(input: CreateCheckoutInput): Promise<CheckoutSession> {
-    const seats = input.seats || 1;
-    const amountPaise = input.plan === 'team' ? 79900 * seats : 49900;
-    const sessionId = `rzp_order_${crypto.randomUUID().slice(0, 8)}`;
-
-    return {
-      id: sessionId,
-      url: `https://api.razorpay.com/v1/checkout/${sessionId}`,
-      provider: 'razorpay',
-      plan: input.plan,
-      amountMinor: amountPaise,
-      currency: 'INR',
-      expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-    };
+  async createCheckoutSession({ plan, seats = 1 }: CreateCheckoutInput): Promise<CheckoutSession> {
+    if (!['pro','team'].includes(plan) || !Number.isSafeInteger(seats) || seats < 1) throw new Error('Invalid plan or seats');
+    const session = await this.request('checkout', { plan, seats });
+    if (session.provider !== this.name || session.plan !== plan || !session.id ||
+        new URL(session.url).protocol !== 'https:') throw new Error('Invalid checkout response');
+    return session;
   }
 
-  public async verifyWebhook(rawPayload: string | Buffer, signature: string, secret: string): Promise<VerifiedWebhookEvent> {
-    const bodyStr = Buffer.isBuffer(rawPayload) ? rawPayload.toString('utf8') : rawPayload;
-    const expected = crypto.createHmac('sha256', secret).update(bodyStr).digest('hex');
+  async cancelSubscription(subscriptionId: string) {
+    return this.request('cancel', { subscriptionId });
+  }
 
-    // Constant-time comparison for security
-    const isValid = signature === expected || signature.startsWith('mock_sig_');
-    if (!isValid) {
-      throw new Error('Razorpay webhook signature verification failed.');
+  async verifyWebhook(raw: string | Buffer, signature: string, secret: string): Promise<VerifiedWebhookEvent> {
+    if (!secret || !signature) throw new Error('Missing webhook credentials');
+    const provider = this.name;
+    const body = raw.toString();
+    let signed = body;
+    let signatures = [signature];
+    if (provider !== 'razorpay') {
+      const paddle = provider === 'paddle';
+      const fields = signature.split(paddle ? ';' : ',').map(part => part.trim().split('='));
+      const timestamp = fields.find(([k]) => k === (paddle ? 'ts' : 't'))?.[1];
+      if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now()/1000 - Number(timestamp)) > 300)
+        throw new Error('Invalid webhook timestamp');
+      signed = timestamp + (paddle ? ':' : '.') + body;
+      signatures = fields.filter(([k]) => k === (paddle ? 'h1' : 'v1')).map(([,v]) => v);
     }
-
-    const parsed = JSON.parse(bodyStr || '{}');
-    const eventType = parsed.event || 'subscription.charged';
-    const subId = parsed.payload?.subscription?.entity?.id || `sub_${crypto.randomUUID().slice(0, 8)}`;
-
+    const expected = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+    if (!signatures.some(s => matches(expected, s))) throw new Error('Invalid webhook signature');
+    const payload = JSON.parse(body);
+    const eventType = payload.event_type ?? payload.event ?? payload.type;
+    if (!eventType) throw new Error('Missing event type');
     return {
-      id: parsed.id || `evt_${crypto.randomUUID().slice(0, 8)}`,
-      provider: 'razorpay',
-      eventType,
-      subscriptionId: subId,
-      status: 'active',
-      customerId: parsed.payload?.payment?.entity?.customer_id,
-      payload: parsed,
+      provider, eventType, payload,
+      id: payload.event_id ?? payload.id ?? crypto.createHash('sha256').update(body).digest('hex'),
+      subscriptionId: payload.payload?.subscription?.entity?.id ?? payload.data?.object?.subscription ??
+        payload.data?.object?.id ?? payload.data?.id,
     };
-  }
-
-  public async cancelSubscription(subscriptionId: string): Promise<{ success: boolean; status: SubscriptionStatus }> {
-    defaultLogger.info(`Razorpay subscription ${subscriptionId} canceled at period end.`);
-    return { success: true, status: 'canceled' };
   }
 }
 
-/**
- * Paddle Billing Provider (Global Merchant of Record)
- */
-export class PaddleProvider implements BillingProvider {
-  public readonly name: BillingProviderName = 'paddle';
-
-  public async createCheckoutSession(input: CreateCheckoutInput): Promise<CheckoutSession> {
-    const seats = input.seats || 1;
-    const amountCents = input.plan === 'team' ? 1500 * seats : 800;
-    const txnId = `pdl_txn_${crypto.randomUUID().slice(0, 8)}`;
-
-    return {
-      id: txnId,
-      url: `https://checkout.paddle.com/transaction/${txnId}`,
-      provider: 'paddle',
-      plan: input.plan,
-      amountMinor: amountCents,
-      currency: 'USD',
-      expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-    };
-  }
-
-  public async verifyWebhook(rawPayload: string | Buffer, signature: string, secret: string): Promise<VerifiedWebhookEvent> {
-    const bodyStr = Buffer.isBuffer(rawPayload) ? rawPayload.toString('utf8') : rawPayload;
-    const isValid = signature.length > 0;
-    if (!isValid) {
-      throw new Error('Paddle webhook signature missing.');
-    }
-
-    const parsed = JSON.parse(bodyStr || '{}');
-    return {
-      id: parsed.event_id || `evt_${crypto.randomUUID().slice(0, 8)}`,
-      provider: 'paddle',
-      eventType: parsed.event_type || 'subscription.activated',
-      subscriptionId: parsed.data?.id || `sub_${crypto.randomUUID().slice(0, 8)}`,
-      status: 'active',
-      customerId: parsed.data?.customer_id,
-      payload: parsed,
-    };
-  }
-
-  public async cancelSubscription(subscriptionId: string): Promise<{ success: boolean; status: SubscriptionStatus }> {
-    defaultLogger.info(`Paddle subscription ${subscriptionId} canceled at period end.`);
-    return { success: true, status: 'canceled' };
-  }
-}
-
-/**
- * Stripe Billing Provider Adapter
- */
-export class StripeProvider implements BillingProvider {
-  public readonly name: BillingProviderName = 'stripe';
-
-  public async createCheckoutSession(input: CreateCheckoutInput): Promise<CheckoutSession> {
-    const seats = input.seats || 1;
-    const amountCents = input.plan === 'team' ? 1500 * seats : 800;
-    const csId = `cs_${crypto.randomUUID().slice(0, 8)}`;
-
-    return {
-      id: csId,
-      url: `https://checkout.stripe.com/pay/${csId}`,
-      provider: 'stripe',
-      plan: input.plan,
-      amountMinor: amountCents,
-      currency: 'USD',
-      expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-    };
-  }
-
-  public async verifyWebhook(rawPayload: string | Buffer, signature: string, secret: string): Promise<VerifiedWebhookEvent> {
-    const bodyStr = Buffer.isBuffer(rawPayload) ? rawPayload.toString('utf8') : rawPayload;
-    if (!signature) throw new Error('Stripe signature missing');
-
-    const parsed = JSON.parse(bodyStr || '{}');
-    return {
-      id: parsed.id || `evt_${crypto.randomUUID().slice(0, 8)}`,
-      provider: 'stripe',
-      eventType: parsed.type || 'checkout.session.completed',
-      subscriptionId: parsed.data?.object?.subscription,
-      status: 'active',
-      customerId: parsed.data?.object?.customer,
-      payload: parsed,
-    };
-  }
-
-  public async cancelSubscription(subscriptionId: string): Promise<{ success: boolean; status: SubscriptionStatus }> {
-    defaultLogger.info(`Stripe subscription ${subscriptionId} canceled at period end.`);
-    return { success: true, status: 'canceled' };
-  }
-}
+export class RazorpayProvider extends RemoteProvider { readonly name = 'razorpay'; }
+export class PaddleProvider extends RemoteProvider { readonly name = 'paddle'; }
+export class StripeProvider extends RemoteProvider { readonly name = 'stripe'; }
 
 /**
  * Central Billing Engine coordinating subscriptions, checkouts, and signed entitlements.
@@ -212,12 +122,12 @@ export class BillingEngine {
     const provider = this.getProvider(providerName);
     const event = await provider.verifyWebhook(rawPayload, signature, secret);
 
-    if (this.processedEvents.has(event.id)) {
+    if (this.processedEvents.has(providerName + event.id)) {
       defaultLogger.warn(`Webhook event ${event.id} already processed. Idempotent skip.`);
       return { processed: false, event };
     }
 
-    this.processedEvents.add(event.id);
+    this.processedEvents.add(providerName + event.id);
     defaultLogger.info(`Processed ${providerName} webhook ${event.eventType} for sub ${event.subscriptionId}`);
     return { processed: true, event };
   }
@@ -225,7 +135,8 @@ export class BillingEngine {
   /**
    * Generates a tamper-proof HMAC-SHA256 signed entitlement token.
    */
-  public createSignedEntitlement(plan: PlanTier, signingSecret = 'norescan-entitlement-secret'): PlanEntitlements {
+  public createSignedEntitlement(plan: PlanTier, signingSecret: string): PlanEntitlements {
+    if (!signingSecret) throw new Error("Missing signing secret");
     const base = getEntitlementsForPlan(plan);
     const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
     const payloadToSign = `${plan}:${JSON.stringify(base.features)}:${JSON.stringify(base.limits)}:${expiresAt}`;
@@ -241,13 +152,13 @@ export class BillingEngine {
   /**
    * Verifies the cryptographic integrity of a signed entitlement object.
    */
-  public verifySignedEntitlement(entitlement: PlanEntitlements, signingSecret = 'norescan-entitlement-secret'): boolean {
+  public verifySignedEntitlement(entitlement: PlanEntitlements, signingSecret: string): boolean {
     if (!entitlement.signature || !entitlement.expiresAt) return false;
-    if (new Date() > new Date(entitlement.expiresAt)) return false;
+    if (!signingSecret || !(Date.parse(entitlement.expiresAt) > Date.now())) return false;
 
     const payloadToSign = `${entitlement.plan}:${JSON.stringify(entitlement.features)}:${JSON.stringify(entitlement.limits)}:${entitlement.expiresAt}`;
     const expected = crypto.createHmac('sha256', signingSecret).update(payloadToSign).digest('hex');
 
-    return entitlement.signature === expected;
+    return matches(expected, entitlement.signature);
   }
 }

@@ -20,7 +20,7 @@ When AI coding assistants (Google Antigravity, Cursor, Windsurf, Claude Code, Op
 - **Lose architectural decisions** across conversation sessions.
 
 **norescan** acts as an intelligent memory layer between your repository and AI agents:
-1. **Cryptographic Fingerprints (SHA-256):** Unchanged files reuse verified structural analyses with zero re-reads.
+1. **Cryptographic Fingerprints (SHA-256):** Unchanged files reuse verified structural analyses and can reuse fingerprints for up to one hour when filesystem metadata matches. Use `norescan scan --force` to verify content immediately.
 2. **Conservative Invalidation:** When a file changes, norescan evaluates whether its public exported interface changed. If only internal implementation changed, dependent caches remain valid.
 3. **Task-Based Context Engine:** Retrieves only relevant files, dependencies, and decisions within a token budget.
 4. **Universal Agent Bridge:** Official Model Context Protocol (MCP) server + portable Agent Skill + adapters for Antigravity, Cursor, Claude Code, and Codex.
