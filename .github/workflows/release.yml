@@ -16,6 +16,10 @@ on:
           - minor
           - major
 
+concurrency:
+  group: norescan-npm-release
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Build & Publish to npm
@@ -39,7 +43,19 @@ jobs:
         run: npm install -g pnpm@12.16.1
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Check or bump workspace versions
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            node scripts/release.mjs bump "$BUMP"
+          else
+            node scripts/release.mjs check "$GITHUB_REF_NAME"
+          fi
+          echo "RELEASE_TAG=v$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       - name: Run build
         run: pnpm build
@@ -47,27 +63,31 @@ jobs:
       - name: Run tests
         run: pnpm test
 
-      - name: Publish to npm
+      - name: Verify all tarballs
+        run: node scripts/release.mjs pack
+
+      - name: Persist version and tag
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          if [ -n "${{ secrets.NPM_TOKEN }}" ]; then
-            echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json packages/*/package.json CHANGELOG.md
+          git commit -m "chore: release $RELEASE_TAG"
+          git tag "$RELEASE_TAG"
+          git push --atomic origin HEAD:main "refs/tags/$RELEASE_TAG"
+
+      - name: Publish and verify all versions
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm install -g npm@11
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > ~/.npmrc
           fi
-          # Attempt workspace-wide publish first
-          pnpm -r publish --access public --no-git-checks --provenance || {
-            echo "Recursive publish encountered errors, publishing individual packages..."
-            for pkg in packages/*; do
-              if [ -d "$pkg" ]; then
-                echo "Publishing $pkg..."
-                pnpm --filter "./$pkg" publish --access public --no-git-checks --provenance || echo "Notice: $pkg publish skipped or pending trusted publisher"
-              fi
-            done
-          }
+          node scripts/release.mjs publish
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
