@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createProgram } from '../src/cli.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,6 +8,21 @@ describe('norescan CLI Commands', () => {
   let tempDir: string;
 
   beforeEach(async () => {
+    vi.stubEnv('NORESCAN_SUPABASE_URL', 'https://example.invalid');
+    vi.stubEnv('NORESCAN_SUPABASE_PUBLISHABLE_KEY', 'fixture');
+    let id = '';
+    vi.stubGlobal('fetch', async (url: URL, options: RequestInit) => {
+      const token = new Headers(options.headers).get('authorization')!.split(' ')[1];
+      const [, plan, name] = token.split('-');
+      if (!name) return new Response(null, { status: 401 });
+      if (url.pathname.endsWith('/user')) return Response.json({ id: name, email: name + (plan === 'team' ? '@company.com' : '@example.com') });
+      if (url.pathname.endsWith('/norescan_register')) {
+        id = JSON.parse(String(options.body)).device;
+        return Response.json(plan);
+      }
+      return Response.json([{ deviceId: id, platform: os.platform() }]);
+    });
+    vi.stubEnv('NORESCAN_HOME', await fs.mkdtemp(path.join(os.tmpdir(), 'nrs-home-')));
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'norescan-cli-test-'));
 
     await fs.mkdir(path.join(tempDir, 'src'), { recursive: true });
@@ -19,6 +34,11 @@ describe('norescan CLI Commands', () => {
   });
 
   afterEach(async () => {
+    const home = process.env.NORESCAN_HOME;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    if (home) await fs.rm(home, { recursive: true, force: true });
     await fs.rm(tempDir, { recursive: true, force: true });
   });
 
@@ -216,12 +236,14 @@ describe('norescan CLI Commands', () => {
 
     // 2. Login with Pro token
     const loginOut = await runJson(['login', '--token', 'test-pro-tester']);
+    expect(JSON.stringify(loginOut)).not.toContain('test-pro-tester');
     expect(loginOut.success).toBe(true);
     expect(loginOut.data.email).toBe('tester@example.com');
     expect(loginOut.data.plan).toBe('pro');
 
     // 3. Whoami when logged in
     const whoamiLoggedIn = await runJson(['whoami']);
+    expect(JSON.stringify(whoamiLoggedIn)).not.toContain('test-pro-tester');
     expect(whoamiLoggedIn.success).toBe(true);
     expect(whoamiLoggedIn.data.loggedIn).toBe(true);
     expect(whoamiLoggedIn.data.account.email).toBe('tester@example.com');
@@ -267,11 +289,12 @@ describe('norescan CLI Commands', () => {
 
     // Phase 3: Backup and Restore
     const backupFile = path.join(tempDir, 'backup-test.json');
-    const backupOut = await runJson(['backup', backupFile, '--passphrase', 'test-pass']);
+    vi.stubEnv('NORESCAN_BACKUP_PASSPHRASE', 'test-pass');
+    const backupOut = await runJson(['backup', backupFile]);
     expect(backupOut.success).toBe(true);
     expect(backupOut.data.metadata.filesCount).toBeGreaterThan(0);
 
-    const restoreOut = await runJson(['restore', backupFile, '--passphrase', 'test-pass']);
+    const restoreOut = await runJson(['restore', backupFile]);
     expect(restoreOut.success).toBe(true);
     expect(restoreOut.data.restoredFiles).toBeGreaterThan(0);
 
@@ -280,15 +303,21 @@ describe('norescan CLI Commands', () => {
     expect(planOut.success).toBe(true);
     expect(planOut.data.plan).toBe('community');
 
+    const { AuthManager, BillingEngine } = await import('@norescan/core');
+    vi.spyOn(AuthManager.prototype, 'whoami').mockReturnValue({account: {email: 'demo@example.com'}} as any);
+    vi.spyOn(BillingEngine.prototype, 'createCheckout').mockResolvedValue({amountMinor: 49900} as any);
     const checkoutOut = await runJson(['billing', 'checkout', 'pro', '--provider', 'razorpay']);
     expect(checkoutOut.success).toBe(true);
     expect(checkoutOut.data.amountMinor).toBe(49900);
 
+    vi.restoreAllMocks();
     // Phase 5: Team
     const teamOut = await runJson(['team', 'create', 'Agency Corp', '--seats', '5']);
     expect(teamOut.success).toBe(true);
     expect(teamOut.data.name).toBe('Agency Corp');
 
+    const invited = await runJson(['team', 'invite', teamOut.data.id, 'user@example.com']);
+    expect(invited.data.status).toBe('invited');
     const configOut = await runJson(['team', 'config', teamOut.data.id]);
     expect(configOut.success).toBe(true);
     expect(configOut.data.cursorRules).toContain(teamOut.data.id);

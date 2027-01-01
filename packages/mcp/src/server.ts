@@ -14,7 +14,7 @@ export function createMcpServer(core: NoReScanCore): Server {
   const server = new Server(
     {
       name: 'norescan',
-      version: '0.1.0',
+      version: require('../package.json').version,
     },
     {
       capabilities: {
@@ -583,7 +583,7 @@ export function createMcpServer(core: NoReScanCore): Server {
         }
 
         case 'get_cloud_status': {
-          const whoami = core.auth.whoami();
+          const whoami = await core.auth.verifiedStatus();
           return {
             content: [{ type: 'text', text: JSON.stringify(whoami, null, 2) }],
           };

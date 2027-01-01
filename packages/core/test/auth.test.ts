@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -16,17 +16,42 @@ describe('AuthManager & Cloud Identity (Phase 2)', () => {
   let auth: AuthManager;
 
   beforeEach(async () => {
+    vi.stubEnv('NORESCAN_SUPABASE_URL', 'https://example.invalid');
+    vi.stubEnv('NORESCAN_SUPABASE_PUBLISHABLE_KEY', 'fixture');
+    let id = '';
+    vi.stubGlobal('fetch', async (url: URL, options: RequestInit) => {
+      const token = new Headers(options.headers).get('authorization')!.split(' ')[1];
+      const [, plan, name] = token.split('-');
+      if (!name) return new Response(null, { status: 401 });
+      if (url.pathname.endsWith('/user')) return Response.json({ id: name, email: name + (plan === 'team' ? '@company.com' : '@example.com') });
+      if (url.pathname.endsWith('/norescan_register')) {
+        id = JSON.parse(String(options.body)).device;
+        return Response.json(plan);
+      }
+      return Response.json([{ deviceId: id, platform: os.platform() }]);
+    });
+    vi.stubEnv('NORESCAN_HOME', await fs.mkdtemp(path.join(os.tmpdir(), 'nrs-home-')));
     tempHome = path.join(os.tmpdir(), `norescan-auth-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
     await fs.mkdir(tempHome, { recursive: true });
     auth = new AuthManager({ customCredentialsDir: tempHome });
   });
 
   afterEach(async () => {
+    const home = process.env.NORESCAN_HOME;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    if (home) await fs.rm(home, { recursive: true, force: true });
     try {
       await fs.rm(tempHome, { recursive: true, force: true });
     } catch {
       // ignore
     }
+  });
+
+  it('rejects invalid credentials without granting access', async () => {
+    await expect(auth.loginWithToken('invalid')).rejects.toThrow();
+    expect(auth.whoami().loggedIn).toBe(false);
   });
 
   it('starts in unauthenticated Community mode by default', () => {

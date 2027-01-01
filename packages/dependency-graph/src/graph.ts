@@ -13,6 +13,11 @@ export class DependencyGraph {
   // node -> set of nodes that depend on it (incoming edges)
   private dependents = new Map<string, Map<string, GraphEdge>>();
 
+  public clear(): void {
+    this.dependencies.clear();
+    this.dependents.clear();
+  }
+
   public addNode(nodeId: string): void {
     if (!this.dependencies.has(nodeId)) {
       this.dependencies.set(nodeId, new Map());

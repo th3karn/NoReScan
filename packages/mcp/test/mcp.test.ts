@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createMcpServer } from '../src/server.js';
 import { NoReScanCore } from '@norescan/core';
 import {
@@ -16,6 +16,7 @@ describe('norescan MCP Server Protocol Tests', () => {
   let core: NoReScanCore;
 
   beforeEach(async () => {
+    vi.stubEnv('NORESCAN_HOME', await fs.mkdtemp(path.join(os.tmpdir(), 'nrs-home-')));
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'norescan-mcp-test-'));
 
     await fs.mkdir(path.join(tempDir, 'src'), { recursive: true });
@@ -31,6 +32,10 @@ describe('norescan MCP Server Protocol Tests', () => {
   });
 
   afterEach(async () => {
+    const home = process.env.NORESCAN_HOME;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    if (home) await fs.rm(home, { recursive: true, force: true });
     core.close();
     await fs.rm(tempDir, { recursive: true, force: true });
   });
@@ -169,5 +174,15 @@ describe('norescan MCP Server Protocol Tests', () => {
     });
     const cloudStatus = JSON.parse(cloudStatusResult.content[0].text);
     expect(cloudStatus.entitlements.plan).toBe('community');
+    core.auth.credentialsStore.addOrUpdateAccount({
+      userId: 'demo', email: 'demo@example.com', token: 'private-token', refreshToken: 'secret-refresh',
+      plan: 'community', deviceId:'id', deviceName:'name', lastLoginAt: new Date().toISOString(),
+    });
+    vi.spyOn(core.auth.cloudClient, 'validateToken').mockResolvedValue({
+      user: core.auth.credentialsStore.getActiveAccount()!, entitlements: cloudStatus.entitlements,
+    });
+    const logged = await callHandler({ method:'tools/call', params:{ name:'get_cloud_status', arguments:{} } });
+    expect(logged.content[0].text).toContain('demo@example.com');
+    expect(logged.content[0].text).not.toMatch(/private-token|secret-refresh/);
   });
 });

@@ -49,13 +49,13 @@ export class NoReScanDatabase {
    * Executes a callback within a transaction.
    */
   public transaction<T>(fn: () => T): T {
-    this.db.exec('BEGIN TRANSACTION;');
+    this.db.exec('SAVEPOINT norescan_tx;');
     try {
       const result = fn();
-      this.db.exec('COMMIT;');
+      this.db.exec('RELEASE norescan_tx;');
       return result;
     } catch (err) {
-      this.db.exec('ROLLBACK;');
+      this.db.exec('ROLLBACK TO norescan_tx; RELEASE norescan_tx;');
       throw err;
     }
   }

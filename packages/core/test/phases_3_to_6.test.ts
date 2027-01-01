@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -14,6 +14,7 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
   let core: NoReScanCore;
 
   beforeEach(async () => {
+    vi.stubEnv('NORESCAN_HOME', await fs.mkdtemp(path.join(os.tmpdir(), 'nrs-home-')));
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'norescan-phases-test-'));
     await fs.mkdir(path.join(tempDir, 'src'), { recursive: true });
     await fs.writeFile(path.join(tempDir, 'src', 'index.ts'), 'export const app = 42;');
@@ -24,6 +25,10 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
   });
 
   afterEach(async () => {
+    const home = process.env.NORESCAN_HOME;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    if (home) await fs.rm(home, { recursive: true, force: true });
     core?.close();
     await fs.rm(tempDir, { recursive: true, force: true });
   });
@@ -81,6 +86,15 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
       const restoreResult = await EncryptedMemoryEngine.restoreBackup(core, backup, 'my-vault-pass');
       expect(restoreResult.restoredFiles).toBeGreaterThan(0);
       expect(restoreResult.restoredDecisions).toBeGreaterThan(0);
+      expect(core.decisionRepo.listByProject(core.config.projectId)).toHaveLength(1);
+      await expect(EncryptedMemoryEngine.createBackup(core, '')).rejects.toThrow();
+      const data = EncryptedMemoryEngine.decryptPayload<any>(backup.encryptedData, 'my-vault-pass');
+      data.decisions.push({});
+      const bad = { ...backup, encryptedData: EncryptedMemoryEngine.encryptPayload(data, 'my-vault-pass') };
+      const count = () => core.db.db.prepare('SELECT count(*) AS n FROM analyses').get()?.n;
+      const before = count();
+      await expect(EncryptedMemoryEngine.restoreBackup(core, bad, 'my-vault-pass')).rejects.toThrow();
+      expect(count()).toBe(before);
     });
   });
 
@@ -91,6 +105,9 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
     it('generates checkout sessions across Razorpay, Paddle, and Stripe', async () => {
       const billing = new BillingEngine();
 
+      await expect(billing.createCheckout({ plan: 'pro', email: 'demo@example.com' })).rejects.toThrow('Login required');
+      vi.spyOn(billing.getProvider('razorpay'), 'createCheckoutSession').mockResolvedValue({provider:'razorpay',currency:'INR',amountMinor:49900} as any);
+      vi.spyOn(billing.getProvider('paddle'), 'createCheckoutSession').mockResolvedValue({provider:'paddle',currency:'USD',amountMinor:4500} as any);
       const rzpSession = await billing.createCheckout({ plan: 'pro', email: 'dev@lostgit.com' }, 'razorpay');
       expect(rzpSession.provider).toBe('razorpay');
       expect(rzpSession.currency).toBe('INR');
@@ -116,6 +133,9 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
       const crypto = await import('node:crypto');
       const signature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
 
+      for (const name of ['stripe','razorpay','paddle'] as const) {
+        await expect(billing.handleWebhook(name, payload, 'invalid', secret)).rejects.toThrow();
+      }
       // First run: processes
       const result1 = await billing.handleWebhook('razorpay', payload, signature, secret);
       expect(result1.processed).toBe(true);
