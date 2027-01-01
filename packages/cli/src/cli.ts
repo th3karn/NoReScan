@@ -5,13 +5,23 @@ import pc from 'picocolors';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 
+async function backupSecret(): Promise<string> {
+  if (process.env.NORESCAN_BACKUP_PASSPHRASE) return process.env.NORESCAN_BACKUP_PASSPHRASE;
+  if (!process.stdin.isTTY) throw new Error('Set NORESCAN_BACKUP_PASSPHRASE');
+  const { createInterface } = await import('node:readline/promises');
+  const input = createInterface({ input: process.stdin, terminal: true });
+  process.stderr.write('Backup passphrase: ');
+  try { return await input.question(''); }
+  finally { input.close(); process.stderr.write('\n'); }
+}
+
 export function createProgram(): Command {
   const program = new Command();
 
   program
     .name('norescan')
     .description('Universal persistent codebase memory infrastructure for AI coding agents')
-    .version('0.1.1')
+    .version(require('../package.json').version)
     .option('--json', 'Output results as pure JSON to stdout', false)
     .option('--quiet', 'Suppress non-essential console output', false)
     .option('--verbose', 'Enable verbose logging', false)
@@ -1380,17 +1390,17 @@ export function createProgram(): Command {
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        if (!options.token) {
+        if (!options.token && !process.env.NORESCAN_TOKEN) {
           output.raw(pc.bold('\nNoReScan Cloud Authentication'));
           output.raw('----------------------------------------');
           output.raw('To link this machine to your NoReScan Cloud account:');
           output.raw(pc.cyan('1. Generate an API token at https://app.norescan.dev/settings/tokens'));
           output.raw(pc.cyan('2. Run: norescan login --token <your-token>\n'));
-          output.raw(pc.gray('Tip: In test mode, you can test with --token test-pro-<name> or test-team-<name>'));
+          output.raw('Use a Supabase access token via NORESCAN_TOKEN.');
           return;
         }
 
-        const user = await core.auth.loginWithToken(options.token);
+        const user = await core.auth.loginWithToken(options.token || process.env.NORESCAN_TOKEN);
         if (cmd.optsWithGlobals().json) {
           output.success('login', `Logged in as ${user.email}`, user);
         } else {
@@ -1399,8 +1409,8 @@ export function createProgram(): Command {
           output.raw(`  ${pc.bold('Email:')}     ${user.email}`);
           output.raw(`  ${pc.bold('User ID:')}   ${user.userId}`);
           output.raw(`  ${pc.bold('Plan:')}      ${pc.green(user.plan.toUpperCase())}`);
-          output.raw(`  ${pc.bold('Device:')}    ${user.deviceName}`);
-          output.raw(`  ${pc.bold('Device ID:')} ${user.deviceId}`);
+          output.raw(`  ${pc.bold('Device:')}    ${core.auth.deviceName}`);
+          output.raw(`  ${pc.bold('Device ID:')} ${core.auth.deviceId}`);
           if (user.entitlements) {
             output.raw(`  ${pc.bold('Limits:')}    ${user.entitlements.limits.devices} device(s), ${user.entitlements.limits.cloudStorageGb} GB storage\n`);
           }
@@ -1439,7 +1449,7 @@ export function createProgram(): Command {
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const info = core.auth.whoami();
+        const info = await core.auth.verifiedStatus();
         if (cmd.optsWithGlobals().json) {
           output.success('whoami', 'Authentication status', info);
         } else {
@@ -1468,6 +1478,20 @@ export function createProgram(): Command {
       } finally {
         core.close();
       }
+    });
+
+  program
+    .command('revoke-device <id>')
+    .description('Revoke a registered device')
+    .action(async (id, options, cmd) => {
+      const { core, output } = getCore(cmd);
+      try {
+        await core.auth.revokeDevice(id);
+        output.success('revoke-device', 'Device revoked', {id});
+      } catch (error: any) {
+        output.error('revoke-device', error.message);
+        process.exitCode = 1;
+      } finally { core.close(); }
     });
 
   program
@@ -1502,17 +1526,17 @@ export function createProgram(): Command {
   program
     .command('backup [outputFile]')
     .description('Create a client-side AES-256-GCM encrypted backup archive of repository memory')
-    .option('-p, --passphrase <passphrase>', 'Encryption passphrase (defaults to repository key)')
+
     .action(async (outputFile, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
         await core.loadConfig();
         const { EncryptedMemoryEngine } = await import('@norescan/core');
-        const pass = options.passphrase || 'default-norescan-key';
+        const pass = await backupSecret();
         const archive = await EncryptedMemoryEngine.createBackup(core, pass);
 
         const targetFile = outputFile || path.join(core.projectRoot, '.norescan', `backup-${Date.now()}.json`);
-        await fs.writeFile(targetFile, JSON.stringify(archive, null, 2), 'utf8');
+        await fs.writeFile(targetFile, JSON.stringify(archive, null, 2), {encoding: 'utf8', mode: 0o600});
 
         if (cmd.optsWithGlobals().json) {
           output.success('backup', `Encrypted backup saved to ${targetFile}`, {
@@ -1536,13 +1560,13 @@ export function createProgram(): Command {
   program
     .command('restore <inputFile>')
     .description('Restore repository memory from an encrypted backup archive into local SQLite')
-    .option('-p, --passphrase <passphrase>', 'Decryption passphrase (defaults to repository key)')
+
     .action(async (inputFile, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
         await core.loadConfig();
         const { EncryptedMemoryEngine } = await import('@norescan/core');
-        const pass = options.passphrase || 'default-norescan-key';
+        const pass = await backupSecret();
         const raw = await fs.readFile(inputFile, 'utf8');
         const archive = JSON.parse(raw);
 
@@ -1572,7 +1596,7 @@ export function createProgram(): Command {
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const info = core.auth.whoami();
+        const info = await core.auth.verifiedStatus();
         if (cmd.optsWithGlobals().json) {
           output.success('billing:plan', 'Current plan and entitlements', info.entitlements);
         } else {
@@ -1603,8 +1627,9 @@ export function createProgram(): Command {
     .action(async (plan, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const user = core.auth.whoami().account;
-        const email = user?.email || 'developer@lostgit.local';
+        const user = (await core.auth.verifiedStatus()).account;
+        if (!user) throw new Error('Login required');
+        const email = user.email;
         const session = await core.billing.createCheckout(
           {
             plan: plan.toLowerCase(),
@@ -1645,7 +1670,8 @@ export function createProgram(): Command {
     .action(async (orgName, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const user = core.auth.whoami().account;
+        const user = (await core.auth.verifiedStatus()).account;
+        if (!await core.loadConfig()) throw new Error('Run norescan init first');
         const ownerId = user?.userId || 'usr_owner';
         const seats = parseInt(options.seats, 10) || 5;
         const org = core.teams.createOrganization(orgName, ownerId, 'team', seats);
@@ -1670,6 +1696,7 @@ export function createProgram(): Command {
     .action(async (orgId, email, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
+        if (!await core.loadConfig()) throw new Error('Run norescan init first');
         const member = core.teams.inviteMember(orgId, email, options.role);
         if (cmd.optsWithGlobals().json) {
           output.success('team:invite', `Invited ${email}`, member);
@@ -1690,16 +1717,9 @@ export function createProgram(): Command {
     .action(async (orgId, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        const org = core.teams.getOrganization(orgId) || {
-          id: orgId,
-          name: 'Engineering Team',
-          slug: 'engineering-team',
-          ownerId: 'owner',
-          plan: 'team' as const,
-          seatsAllocated: 10,
-          createdAt: new Date().toISOString(),
-        };
-
+        if (!await core.loadConfig()) throw new Error('Run norescan init first');
+        const org = core.teams.getOrganization(orgId);
+        if (!org) throw new Error('Unknown organization');
         const config = core.teams.generateTeamAgentConfig(org);
         if (cmd.optsWithGlobals().json) {
           output.success('team:config', 'Team agent configuration', config);
@@ -1774,6 +1794,7 @@ export function createProgram(): Command {
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
+        await core.loadConfig();
         const extensions = core.marketplace.listExtensions(options.type);
         if (cmd.optsWithGlobals().json) {
           output.success('marketplace:list', 'Extensions list', extensions);
