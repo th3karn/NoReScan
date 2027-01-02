@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/analyzer",
   "version": "0.2.0",
-  "description": "Multi-language AST and structural code analyzer for CodeRecall",
+  "description": "Polyglot structural AST analyzer extracting symbols, exports, imports, classes, routes, and schemas for CodeRecall.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/mcp",
   "version": "0.2.0",
-  "description": "Universal Model Context Protocol (MCP) server for CodeRecall",
+  "description": "Model Context Protocol (MCP) server for CodeRecall — exposes persistent codebase memory, blast radius, and safe diagnostics to AI coding agents over stdio.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [

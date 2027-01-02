@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/cli",
   "version": "0.2.0",
-  "description": "Universal persistent codebase memory CLI for AI coding agents",
+  "description": "Persistent codebase memory CLI for AI coding agents — stop re-scanning unchanged files, save context tokens, and preserve architecture decisions locally.",
   "license": "Apache-2.0",
   "author": "LostGit Solutions",
   "homepage": "https://github.com/th3karn/CodeRecall#readme",

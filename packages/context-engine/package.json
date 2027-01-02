@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/context-engine",
   "version": "0.2.0",
-  "description": "Task context retrieval, ranking, token budgeting, and manifest generation for CodeRecall",
+  "description": "Task-relevance ranking and token-budgeted Markdown context manifest generator for AI coding agents.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/fixer",
   "version": "0.2.0",
-  "description": "Autonomous test diagnostic, blast-radius error localization, and auto-fix engine for CodeRecall",
+  "description": "Compiler/traceback error parser, blast-radius failure localizer, and Level A/B/C safe auto-repair engine for CodeRecall.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [

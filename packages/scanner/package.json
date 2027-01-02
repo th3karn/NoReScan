@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/scanner",
   "version": "0.2.0",
-  "description": "Recursive file discovery with ignore rules and security sandboxing for CodeRecall",
+  "description": "Fast recursive repository scanner with metadata-based fingerprint caching, .gitignore compliance, symlink safety, and secret file exclusion.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

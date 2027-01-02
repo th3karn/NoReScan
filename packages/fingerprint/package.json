@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/fingerprint",
   "version": "0.2.0",
-  "description": "Cryptographic SHA-256 fingerprinting and change detection for CodeRecall",
+  "description": "Deterministic CRLF/LF-normalized SHA-256 content fingerprinting and incremental diff computation for CodeRecall.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

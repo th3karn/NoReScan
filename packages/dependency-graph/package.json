@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/dependency-graph",
   "version": "0.2.0",
-  "description": "Module dependency graph, blast-radius calculation, and conservative invalidation for CodeRecall",
+  "description": "Directed module dependency graph, cycle detection, hot-file ranking, and conservative blast-radius calculation for CodeRecall.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

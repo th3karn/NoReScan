@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/ecosystems",
   "version": "0.2.0",
-  "description": "Universal polyglot language detection, package manager adapters, command intelligence, and environment probing for CodeRecall",
+  "description": "Polyglot runtime, package manager, workspace, and safe command execution intelligence for CodeRecall.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [

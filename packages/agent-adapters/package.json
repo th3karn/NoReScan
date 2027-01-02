@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/agent-adapters",
   "version": "0.2.0",
-  "description": "Universal coding agent configuration adapters and installers for CodeRecall",
+  "description": "Reversible configuration installers and validators for Google Antigravity, Cursor, Claude Code, OpenAI Codex, and VS Code.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

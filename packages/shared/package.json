@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/shared",
   "version": "0.2.0",
-  "description": "Shared domain types, errors, utilities, and configuration schemas for CodeRecall",
+  "description": "Shared domain types, Zod configuration schemas, path-traversal security guards, secret detectors, and CODERECALL_* env helpers.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

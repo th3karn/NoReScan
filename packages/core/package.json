@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/core",
   "version": "0.2.0",
-  "description": "Central coordinator and workflow engine for CodeRecall",
+  "description": "Core coordination engine for CodeRecall — incremental scanning, AST caching, blast-radius graph, safe migration, encrypted backups, and cloud sync.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

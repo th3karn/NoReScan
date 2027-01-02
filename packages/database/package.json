@@ -1,7 +1,7 @@
 {
   "name": "@coderecall/database",
   "version": "0.2.0",
-  "description": "SQLite local persistence and migration engine for CodeRecall using native node:sqlite",
+  "description": "Native node:sqlite WAL persistence, nested transactions, and versioned schema migrations for CodeRecall codebase memory.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
