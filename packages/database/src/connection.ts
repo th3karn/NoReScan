@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { DatabaseError } from '@norescan/shared';
+import { DatabaseError } from '@coderecall/shared';
 import path from 'node:path';
 import fs from 'node:fs';
 

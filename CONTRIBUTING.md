@@ -1,43 +1,28 @@
-# Contributing to norescan
+# Contributing to CodeRecall
 
-Thank you for your interest in contributing to norescan! We welcome contributions from developers, researchers, and open-source enthusiasts.
+Thank you for contributing to **CodeRecall**, developed and maintained by **LostGit Solutions**.
 
 ## Development Setup
 
-1. **Prerequisites:**
-   - Node.js 22+ (LTS or Current)
-   - pnpm 9+ (`npm install -g pnpm`)
-   - Git
+- Node.js 22+
+- pnpm 12.16.1
+- Python 3.10–3.12 (for `sdk/python` tests)
 
-2. **Clone & Install:**
-   ```bash
-   git clone https://github.com/LostGit/norescan.git
-   cd norescan
-   pnpm install
-   ```
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm typecheck
+pnpm test
+pnpm check:branding
+pnpm check:licenses
+pnpm format:check
+pnpm lint
+```
 
-3. **Build All Packages:**
-   ```bash
-   pnpm build
-   ```
+## Guidelines
 
-4. **Run Tests:**
-   ```bash
-   pnpm test
-   ```
-
-## Development Guidelines
-
-- **Strict Type Safety:** All code must pass `pnpm typecheck` with TypeScript strict mode enabled.
-- **Zero Hallucinated Metrics:** Never introduce mocked or hardcoded metrics into production reports.
-- **Security First:** Never weaken path containment assertions (`assertPathContained`) or secret exclusions (`isSensitivePath`).
-- **Tests Alongside Features:** Every new feature or parser must include corresponding unit and integration tests under `test/`.
-
-## Pull Request Process
-
-1. Fork the repository and create a feature branch (`git checkout -b feature/my-feature`).
-2. Write unit tests covering your changes.
-3. Ensure all tests and type checks pass (`pnpm build && pnpm test`).
-4. Commit your changes using conventional commit messages (`feat: ...`, `fix: ...`, `docs: ...`).
-5. Open a pull request against the `main` branch.
-
+- Keep all 13 npm packages under `@coderecall/*`.
+- Never weaken `assertPathContained` or `isSensitivePath`.
+- Never commit credentials, tokens, `.env*`, or local SQLite databases.
+- Use conventional commits (`feat:`, `fix:`, `perf:`, `docs:`, `test:`, `ci:`, `chore:`).
+- Submit pull requests against `main` with passing tests.

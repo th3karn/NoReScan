@@ -6,16 +6,16 @@ import sqlite3
 import json
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from norescan.client import NoReScanClient
+from coderecall.client import CodeRecallClient
 
-class TestNoReScanClient(unittest.TestCase):
+class TestCodeRecallClient(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
-        self.norescan_dir = os.path.join(self.temp_dir, ".norescan")
-        os.makedirs(self.norescan_dir)
-        self.db_path = os.path.join(self.norescan_dir, "norescan.db")
+        self.coderecall_dir = os.path.join(self.temp_dir, ".coderecall")
+        os.makedirs(self.coderecall_dir)
+        self.db_path = os.path.join(self.coderecall_dir, "coderecall.db")
 
-        # Create mock SQLite database matching norescan schema
+        # Create mock SQLite database matching CodeRecall schema
         conn = sqlite3.connect(self.db_path)
         conn.execute("""
             CREATE TABLE projects (
@@ -97,7 +97,7 @@ class TestNoReScanClient(unittest.TestCase):
         conn.commit()
         conn.close()
 
-        self.client = NoReScanClient(self.temp_dir)
+        self.client = CodeRecallClient(self.temp_dir)
 
     def tearDown(self):
         import shutil

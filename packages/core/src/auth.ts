@@ -8,8 +8,8 @@ import {
   UserAccount,
   UserCredentialsFile,
   DeviceRegistration,
-} from '@norescan/shared';
-import { defaultLogger } from '@norescan/shared';
+} from '@coderecall/shared';
+import { defaultLogger, getEnv } from '@coderecall/shared';
 
 export const COMMUNITY_ENTITLEMENTS: PlanEntitlements = {
   plan: 'community',
@@ -112,10 +112,16 @@ export class CredentialsStore {
     if (this.customDir) {
       return path.join(this.customDir, 'cloud-v2.json');
     }
-    if (process.env.NORESCAN_HOME) {
-      return path.join(process.env.NORESCAN_HOME, 'cloud-v2.json');
+    const homeOverride = getEnv('CODERECALL_HOME', 'NORESCAN_HOME');
+    if (homeOverride) {
+      return path.join(homeOverride, 'cloud-v2.json');
     }
-    return path.join(os.homedir(), '.norescan', 'cloud-v2.json');
+    const newPath = path.join(os.homedir(), '.coderecall', 'cloud-v2.json');
+    const legacyPath = path.join(os.homedir(), '.norescan', 'cloud-v2.json');
+    if (!fs.existsSync(newPath) && fs.existsSync(legacyPath)) {
+      return legacyPath;
+    }
+    return newPath;
   }
 
   public load(): UserCredentialsFile {
@@ -214,10 +220,10 @@ export class CredentialsStore {
  * Cloud API Client interface for Authentication & Device Registration.
  */
 export class CloudClient {
-  constructor(private endpoint = process.env.NORESCAN_SUPABASE_URL) {}
+  constructor(private endpoint = getEnv('CODERECALL_SUPABASE_URL', 'NORESCAN_SUPABASE_URL')) {}
 
   async request(route: string, token: string, body?: object) {
-    const key = process.env.NORESCAN_SUPABASE_PUBLISHABLE_KEY;
+    const key = getEnv('CODERECALL_SUPABASE_PUBLISHABLE_KEY', 'NORESCAN_SUPABASE_PUBLISHABLE_KEY');
     if (!this.endpoint || !key || !token.trim()) throw new Error('Cloud authentication is not configured');
     const url = new URL(this.endpoint);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Invalid cloud endpoint');

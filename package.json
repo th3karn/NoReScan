@@ -1,16 +1,29 @@
 {
-  "name": "norescan-monorepo",
-  "version": "0.1.3",
+  "name": "coderecall-monorepo",
+  "version": "0.2.0",
   "private": true,
-  "description": "Universal persistent codebase memory infrastructure for AI coding agents",
+  "description": "Persistent codebase memory for AI coding agents with incremental analysis, dependency intelligence, intelligent context retrieval and local-first storage.",
   "author": "LostGit Solutions",
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
     "build": "turbo run build",
-    "test": "turbo run test",
-    "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "pnpm --filter @coderecall/core test",
+    "test:cli": "pnpm --filter @coderecall/cli test",
+    "test:mcp": "pnpm --filter @coderecall/mcp test",
+    "test:migration": "pnpm --filter @coderecall/core exec vitest run test/migration.test.ts",
+    "lint": "node scripts/check-lint.mjs",
+    "lint:fix": "node scripts/check-lint.mjs --fix",
+    "format": "node scripts/check-format.mjs --write",
+    "format:check": "node scripts/check-format.mjs",
+    "check:branding": "node scripts/check-branding.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:packages": "node scripts/check-package-versions.mjs && node scripts/check-package-exports.mjs && node scripts/check-package-contents.mjs",
+    "check:release": "node scripts/release.mjs check",
+    "sync:licenses": "node scripts/sync-licenses.mjs",
+    "verify": "pnpm format:check && pnpm lint && pnpm check:branding && pnpm check:licenses && pnpm typecheck && pnpm build && pnpm test && pnpm check:packages && pnpm check:release",
     "clean": "turbo run clean"
   },
   "devDependencies": {
@@ -18,5 +31,17 @@
     "turbo": "^2.4.4",
     "typescript": "^5.8.2",
     "vitest": "^3.0.8"
+  },
+  "homepage": "https://github.com/th3karn/CodeRecall#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/th3karn/CodeRecall.git"
+  },
+  "bugs": {
+    "url": "https://github.com/th3karn/CodeRecall/issues"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=12.0.0"
   }
 }

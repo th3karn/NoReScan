@@ -1,6 +1,6 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
-import { NoReScanCore } from '@norescan/core';
+import { NoReScanCore } from '@coderecall/core';
 import { ErrorParser, DiagnosticError } from './error-parser.js';
 import { FixerEngine, FixProposal } from './fixer-engine.js';
 

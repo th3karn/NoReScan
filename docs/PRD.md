@@ -2,7 +2,7 @@
 
 **Product:** norescan  
 **Tagline:** "Your AI's brain for your codebase."  
-**Repository:** [https://github.com/th3karn/norescan](https://github.com/th3karn/norescan)  
+**Repository:** [https://github.com/th3karn/CodeRecall](https://github.com/th3karn/CodeRecall)  
 **Organization:** LostGit Solutions  
 **GitHub Owner:** th3karn  
 **Status:** Living Product Specification  
@@ -36,18 +36,18 @@ AI coding assistants (Google Antigravity, Cursor, Claude Code, OpenAI Codex, Git
 
 | ID | Requirement | Priority | Status |
 | :--- | :--- | :---: | :---: |
-| **FR-01** | Project Initialization (`norescan init`) with `.norescan/` config | P0 | Verified |
+| **FR-01** | Project Initialization (`coderecall init`) with `.norescan/` config | P0 | Verified |
 | **FR-02** | Safe Legacy Migration from `.repomind/` to `.norescan/` | P0 | Built |
 | **FR-03** | Cryptographic SHA-256 Fingerprinting & Change Diffing | P0 | Verified |
 | **FR-04** | File Scanner with `.gitignore` and Secret Exclusion (`.env*`, `*.pem`, `*.key`) | P0 | Verified |
 | **FR-05** | Native SQLite Persistence in WAL mode (`.norescan/norescan.db`) | P0 | Verified |
 | **FR-06** | Multi-Language Structural AST Parsers (TS/JS, Python, SQL, JSON) | P0 | Verified |
 | **FR-07** | Module Dependency Graph & Conservative Blast-Radius Invalidation | P0 | Verified |
-| **FR-08** | Task Context Retrieval Engine & Token Budgeter (`norescan context`) | P0 | Verified |
+| **FR-08** | Task Context Retrieval Engine & Token Budgeter (`coderecall context`) | P0 | Verified |
 | **FR-09** | Full CLI Command Suite (`norescan` executable with 20+ commands) | P0 | Verified |
 | **FR-10** | Universal MCP Server (`norescan` stdio server with 14 tools & 6 resources) | P0 | Verified |
-| **FR-11** | Portable Agent Skill (`norescan-memory`) adhering to Open Agent Skills standard | P0 | Verified |
+| **FR-11** | Portable Agent Skill (`coderecall-memory`) adhering to Open Agent Skills standard | P0 | Verified |
 | **FR-12** | Universal Adapters (Google Antigravity, Cursor, Claude Code, Codex, VS Code) | P0 | Verified |
 | **FR-13** | Architectural Decision Records (ADRs) & Session History Management | P1 | Verified |
-| **FR-14** | Live File Watcher (`norescan watch` via Chokidar) | P1 | Verified |
-| **FR-15** | Database Maintenance (`norescan db status|migrate|backup`, `doctor --fix`) | P1 | Verified |
+| **FR-14** | Live File Watcher (`coderecall watch` via Chokidar) | P1 | Verified |
+| **FR-15** | Database Maintenance (`coderecall db status|migrate|backup`, `doctor --fix`) | P1 | Verified |

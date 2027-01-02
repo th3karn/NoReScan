@@ -1,4 +1,4 @@
-import { FileSnapshot } from '@norescan/shared';
+import { FileSnapshot } from '@coderecall/shared';
 import { FileFingerprint } from './fingerprint.js';
 
 export interface DiffResult {

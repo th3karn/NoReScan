@@ -303,7 +303,7 @@ describe('norescan CLI Commands', () => {
     expect(planOut.success).toBe(true);
     expect(planOut.data.plan).toBe('community');
 
-    const { AuthManager, BillingEngine } = await import('@norescan/core');
+    const { AuthManager, BillingEngine } = await import('@coderecall/core');
     vi.spyOn(AuthManager.prototype, 'whoami').mockReturnValue({account: {email: 'demo@example.com'}} as any);
     vi.spyOn(BillingEngine.prototype, 'createCheckout').mockResolvedValue({amountMinor: 49900} as any);
     const checkoutOut = await runJson(['billing', 'checkout', 'pro', '--provider', 'razorpay']);
@@ -321,7 +321,7 @@ describe('norescan CLI Commands', () => {
     const configOut = await runJson(['team', 'config', teamOut.data.id]);
     expect(configOut.success).toBe(true);
     expect(configOut.data.cursorRules).toContain(teamOut.data.id);
-    expect(configOut.data.cursorRules).toContain('norescan remember');
+    expect(configOut.data.cursorRules).toContain('coderecall remember');
 
     // Phase 6: Enterprise & Marketplace
     const auditOut = await runJson(['enterprise', 'audit']);

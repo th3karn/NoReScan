@@ -1,4 +1,4 @@
-# norescan Default Ignore Rules
+# CodeRecall Default Ignore Rules
 node_modules/
 .git/
 .turbo/
@@ -8,6 +8,7 @@ out/
 coverage/
 .cache/
 .pnpm-store/
+.coderecall/
 .norescan/
 
 # Secrets & Keys

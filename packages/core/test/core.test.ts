@@ -34,15 +34,15 @@ describe('NoReScanCore Integration Lifecycle', { timeout: 30000 }, () => {
     await fs.rm(tempDir, { recursive: true, force: true });
   });
 
-  it('initializes workspace, creates .norescan files, and registers project', async () => {
+  it('initializes workspace, creates .coderecall files, and registers project', async () => {
     const config = await core.init('demo-app');
 
     expect(config.projectName).toBe('demo-app');
     expect(config.projectId).toBeDefined();
 
-    const configExists = await fs.stat(path.join(tempDir, '.norescan', 'config.json'));
+    const configExists = await fs.stat(path.join(tempDir, '.coderecall', 'config.json'));
     expect(configExists.isFile()).toBe(true);
-    const dbExists = await fs.stat(path.join(tempDir, '.norescan', 'norescan.db'));
+    const dbExists = await fs.stat(path.join(tempDir, '.coderecall', 'coderecall.db'));
     expect(dbExists.isFile()).toBe(true);
   });
 

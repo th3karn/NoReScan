@@ -93,9 +93,9 @@ CREATE TABLE sync_offline_queue (
 
 ```bash
 # Check hybrid synchronization status and device ID
-norescan sync status
+coderecall sync status
 
 # Generate sanitized push payload (source code stripped by policy)
-norescan sync push
+coderecall sync push
 ```
 

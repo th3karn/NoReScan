@@ -1,29 +1,108 @@
 name: Release & Publish
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
-      bump:
-        description: 'Version bump type (patch, minor, major)'
+      mode:
+        description: 'Release mode'
         required: true
-        default: 'patch'
+        default: 'dry-run'
         type: choice
         options:
+          - dry-run
+          - automatic
           - patch
           - minor
           - major
           - retry
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
 
 concurrency:
-  group: norescan-npm-release
+  group: coderecall-npm-release
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate Release Candidate
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      auto_publish: ${{ vars.CODERECALL_AUTO_PUBLISH == 'true' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Setup pnpm
+        run: npm install -g pnpm@12.16.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check branding, licensing, formatting & lint
+        run: pnpm check:branding && pnpm check:licenses && pnpm format:check && pnpm lint
+
+      - name: Validate or calculate version
+        id: version
+        env:
+          MODE: ${{ inputs.mode || 'dry-run' }}
+          CODERECALL_AUTO_PUBLISH: ${{ vars.CODERECALL_AUTO_PUBLISH || 'false' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MODE" = retry ]; then
+            version=$(node -p "require('./package.json').version")
+            node scripts/release.mjs check "v$version"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MODE" = patch -o "$MODE" = minor -o "$MODE" = major ]; then
+            if [ "$CODERECALL_AUTO_PUBLISH" = "true" ]; then
+              node scripts/release.mjs bump "$MODE"
+            else
+              node scripts/release.mjs dry-run
+            fi
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MODE" = automatic ]; then
+            node scripts/release.mjs automatic
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            node scripts/release.mjs check "$GITHUB_REF_NAME"
+          else
+            node scripts/release.mjs dry-run
+          fi
+          tag="v$(node -p "require('./package.json').version")"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Validate all 13 tarballs
+        run: node scripts/check-package-exports.mjs && node scripts/check-package-contents.mjs && node scripts/test-packed-install.mjs
+
+      - name: Save release report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coderecall-release-report-${{ steps.version.outputs.release_tag }}
+          path: |
+            package.json
+            CHANGELOG.md
+          retention-days: 14
+
   publish:
-    name: Build & Publish to npm
+    name: Publish @coderecall/* to npm
+    needs: validate
+    if: vars.CODERECALL_AUTO_PUBLISH == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,57 +125,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check or bump workspace versions
-        env:
-          BUMP: ${{ inputs.bump }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$BUMP" = retry ]; then
-            test "$GITHUB_REF" = refs/heads/main
-            version=$(node -p "require('./package.json').version")
-            test "$(git rev-parse "v$version^{commit}")" = "$GITHUB_SHA"
-            node scripts/release.mjs check "v$version"
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            test "$GITHUB_REF" = refs/heads/main
-            node scripts/release.mjs bump "$BUMP"
-          else
-            node scripts/release.mjs check "$GITHUB_REF_NAME"
-          fi
-          echo "RELEASE_TAG=v$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
-
-      - name: Run build
+      - name: Build packages
         run: pnpm build
 
-      - name: Type check
-        run: pnpm typecheck
-
-      - name: Run tests
-        run: pnpm test
-
-      - name: Verify all tarballs
-        run: node scripts/release.mjs pack
-
-      - name: Persist version and tag
-        if: github.event_name == 'workflow_dispatch' && inputs.bump != 'retry'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json packages/*/package.json CHANGELOG.md
-          git commit -m "chore: release $RELEASE_TAG"
-          git tag "$RELEASE_TAG"
-          git push --atomic origin HEAD:main "refs/tags/$RELEASE_TAG"
-
-      - name: Publish and verify all versions
+      - name: Verify npm CLI & publish in dependency order
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm install -g npm@11 --ignore-scripts
-          if [ -n "$NODE_AUTH_TOKEN" ]; then
-            echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > ~/.npmrc
-          fi
           node scripts/release.mjs publish
+
+      - name: Verify all 13 packages on npm registry
+        run: node scripts/check-registry.mjs --require-all
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
+          tag_name: ${{ needs.validate.outputs.release_tag }}
           generate_release_notes: true

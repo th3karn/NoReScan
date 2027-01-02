@@ -1,4 +1,4 @@
-import { ExportDefinition } from '@norescan/shared';
+import { ExportDefinition } from '@coderecall/shared';
 import { DependencyGraph } from './graph.js';
 
 export interface InvalidationDecision {

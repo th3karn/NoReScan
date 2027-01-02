@@ -7,7 +7,7 @@ import {
   DependencyRepository,
   DecisionRepository,
   ProjectRepository,
-} from '@norescan/database';
+} from '@coderecall/database';
 import { TaskContextEngine, extractQueryTokens } from '../src/index.js';
 
 describe('TaskContextEngine', () => {

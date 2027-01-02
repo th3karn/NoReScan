@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { NoReScanCore } from '@norescan/core';
+import { NoReScanCore } from '@coderecall/core';
 import { createMcpServer } from './server.js';
 
 async function main() {
-  const projectRoot = process.env.NORESCAN_PROJECT || process.env.CODE_CACHE_PROJECT || process.env.BUGBRAIN_PROJECT || process.env.REPOMIND_PROJECT || process.cwd();
+  const projectRoot =
+    process.env.CODERECALL_PROJECT ||
+    process.env.NORESCAN_PROJECT ||
+    process.env.CODE_CACHE_PROJECT ||
+    process.env.BUGBRAIN_PROJECT ||
+    process.env.REPOMIND_PROJECT ||
+    process.cwd();
   const core = new NoReScanCore(projectRoot);
   const config = await core.loadConfig();
 
@@ -17,7 +23,7 @@ async function main() {
   const transport = new StdioServerTransport();
 
   await server.connect(transport);
-  process.stderr.write(`norescan MCP server running on stdio for project: ${core.config.projectName}\n`);
+  process.stderr.write(`CodeRecall MCP server running on stdio for project: ${core.config.projectName}\n`);
 }
 
 main().catch((err) => {

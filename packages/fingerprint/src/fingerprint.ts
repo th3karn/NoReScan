@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { hashFile } from './hasher.js';
-import { normalizePath } from '@norescan/shared';
+import { normalizePath } from '@coderecall/shared';
 
 export interface FileFingerprint {
   relativePath: string;

@@ -24,10 +24,10 @@ export interface CliResponse<T = unknown> {
 
 ---
 
-## 2. Core Programmatic API (`@norescan/core`)
+## 2. Core Programmatic API (`@coderecall/core`)
 
 ```typescript
-import { CodeCacheCore } from '@norescan/core';
+import { CodeCacheCore } from '@coderecall/core';
 
 const core = new CodeCacheCore(process.cwd());
 await core.init('my-project');

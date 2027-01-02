@@ -5,15 +5,15 @@ import {
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { NoReScanCore } from '@norescan/core';
-import { assertPathContained, defaultLogger } from '@norescan/shared';
-import { AutoTestRunner } from '@norescan/fixer';
+import { NoReScanCore } from '@coderecall/core';
+import { assertPathContained, defaultLogger } from '@coderecall/shared';
+import { AutoTestRunner } from '@coderecall/fixer';
 import path from 'node:path';
 
 export function createMcpServer(core: NoReScanCore): Server {
   const server = new Server(
     {
-      name: 'norescan',
+      name: 'coderecall',
       version: require('../package.json').version,
     },
     {

@@ -1,51 +1,20 @@
-# @norescan/fixer
+# @coderecall/fixer
 
-> Autonomous test runner diagnostics, blast-radius error tracer, and auto-healing bug fixer for NoReScan.
+Autonomous test diagnostic, blast-radius error localization, and auto-fix engine for CodeRecall
 
-[![npm version](https://img.shields.io/npm/v/@norescan/fixer.svg)](https://www.npmjs.com/package/@norescan/fixer)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![GitHub](https://img.shields.io/badge/GitHub-th3karn%2FNoReScan-brightgreen)](https://github.com/th3karn/NoReScan)
+Part of **CodeRecall** — developed and maintained by **LostGit Solutions**.
 
-Part of the **[NoReScan](https://github.com/th3karn/NoReScan)** persistent codebase memory infrastructure for AI coding agents.
+## Installation
 
----
-
-### Installation
 ```bash
-npm install @norescan/fixer
+npm install @coderecall/fixer
 ```
 
-### Features
-- **Polyglot Test Detection**: Auto-detects Vitest, Jest, Pytest, Cargo, and Go tests.
-- **Compiler & Traceback Parsing**: Extracts file locations, error codes (e.g. `TS2307`, `TS2339`), and message stack traces.
-- **Blast Radius Tracing**: Uses NoReScan's dependency graph to localize root-cause files.
-- **Automated Fix Generation**: Proposes and writes verified patches to disk.
+## Documentation
 
-### Usage
-```typescript
-import { FixerEngine } from '@norescan/fixer';
-import { NoReScanCore } from '@norescan/core';
-
-const core = new NoReScanCore(process.cwd());
-await core.init('my-project');
-
-const fixer = new FixerEngine(process.cwd(), core);
-const fixResult = await fixer.diagnoseAndFix({
-  command: 'pnpm test',
-  autoApply: true
-});
-
-console.log('Fixed errors:', fixResult.appliedCount);
-```
-
----
-
-## Part of NoReScan
-
-This package is part of the **NoReScan monorepo**. Learn more at:
-- **GitHub Repository**: [https://github.com/th3karn/NoReScan](https://github.com/th3karn/NoReScan)
-- **Main CLI**: [`@norescan/cli`](https://www.npmjs.com/package/@norescan/cli)
+- Main repository: https://github.com/th3karn/CodeRecall
+- Migration from NoReScan: https://github.com/th3karn/CodeRecall/blob/main/docs/MIGRATION_FROM_NORESCAN.md
 
 ## License
 
-Apache-2.0 © LostGit Solutions
+Copyright 2026–2027 LostGit Solutions. Licensed under Apache-2.0. See `LICENSE` and `NOTICE`.

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { normalizePath } from '@norescan/shared';
+import { normalizePath } from '@coderecall/shared';
 
 const RESOLUTION_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.js'];
 

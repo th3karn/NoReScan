@@ -1,26 +1,23 @@
 # Changelog
 
-All notable changes to norescan will be documented in this file.
+All notable changes to CodeRecall (formerly NoReScan) by LostGit Solutions are documented here.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.2.0] - 2027-01-02
 
-## [0.1.0] - 2026-11-14
+### Changed
+- Renamed all 13 npm packages from `@norescan/*` to `@coderecall/*` under the `coderecall` npm organization (authored and maintained by **LostGit Solutions**).
+- Adopted `.coderecall/` workspace directory, `coderecall.db` SQLite database, `.coderecallignore`, and `CODERECALL_*` environment variables (retaining `NORESCAN_*` fallback).
+- Updated root monorepo package name to `coderecall-monorepo` and MCP server identity to `coderecall`.
+- Added official Apache License 2.0 `LICENSE`, `NOTICE`, `TRADEMARKS.md`, `SECURITY.md`, and `THIRD_PARTY_NOTICES.md` (preserving existing MIT declaration on `sdk/python/` pending owner review).
 
 ### Added
-- **Monorepo Foundation:** Turbo + pnpm workspaces with strict TypeScript strict mode.
-- **Fingerprint Engine (`@norescan/fingerprint`):** Deterministic SHA-256 content hashing with CRLF-to-LF line ending normalization.
-- **File Scanner (`@norescan/scanner`):** Recursive file walker with `.gitignore`, `.norescanignore`, and hardcoded secret file exclusions (`.env*`, `*.pem`, `*.key`).
-- **Persistence Engine (`@norescan/database`):** Native `node:sqlite` database in WAL mode with forward migration runner and typed repositories.
-- **AST Analyzer (`@norescan/analyzer`):** Multi-language structural parsers for TypeScript, JavaScript, Python, SQL, and configuration files.
-- **Dependency Graph (`@norescan/dependency-graph`):** Module dependency graph with transitive blast-radius calculation and conservative invalidation.
-- **Context Engine (`@norescan/context-engine`):** Natural-language task context ranking and token budgeting engine.
-- **CLI (`norescan`):** Comprehensive developer CLI with commands (`init`, `scan`, `status`, `context`, `explain`, `decisions`, `doctor`, `clean`, `agent`).
-- **MCP Server (`@norescan/mcp`):** Model Context Protocol server exposing 10 tools and 3 resources over stdio.
-- **Portable Agent Skill (`skills/norescan-memory`):** Open Agent Skills specification standard for persistent codebase memory.
-- **Universal Agent Adapters (`@norescan/agent-adapters`):** Installers for Google Antigravity, Cursor, Claude Code, OpenAI Codex, and VS Code.
+- Collision-safe binary alias `cr-memory` alongside `coderecall`, `norescan`, and `no-rescan`.
+- Safe migration engine supporting `.norescan/` → `.coderecall/` and `.repomind/` → `.coderecall/` with SQLite-consistent backups, integrity checks, lock file, conflict refusal, `--dry-run`, `--status`, and `--rollback`.
+- CLI commands: `migrate`, `stats`, `report`, `badge`, `benchmark`, `version`, and `update`.
+- CLI update manager (`packages/cli/src/update-manager.ts`) with 24-hour cache, offline safety, semver filtering, and notification suppression.
+- Level A/B/C safe repair guards and rollback snapshots in `@coderecall/fixer`.
+- Validation scripts: `sync-licenses.mjs`, `check-licenses.mjs`, `check-branding.mjs`, `check-format.mjs`, `check-lint.mjs`, `check-package-versions.mjs`, `check-package-exports.mjs`, `check-package-contents.mjs`, `check-registry.mjs`, `test-packed-install.mjs`, and explicit-only `deprecate-norescan.mjs`.
+- GitHub Actions: updated `ci.yml`, `release.yml` (gated by `CODERECALL_AUTO_PUBLISH`), and added `auto-fix.yml`.
 
-
-## v0.1.3
-
-See the generated GitHub release notes for changes.
+## [0.1.3] - Historical (NoReScan)
+- Reliability, metadata fingerprint reuse, stale snapshot recovery, persistent cloud teams, verified billing webhooks, and CI consolidation.

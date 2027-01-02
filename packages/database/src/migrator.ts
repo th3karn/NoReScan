@@ -1,6 +1,6 @@
 import { NoReScanDatabase } from './connection.js';
 import { INITIAL_MIGRATION_V1, MIGRATION_V2_ECOSYSTEMS, MIGRATION_V3_HYBRID_SYNC } from './schema.js';
-import { DatabaseError, defaultLogger } from '@norescan/shared';
+import { DatabaseError, defaultLogger } from '@coderecall/shared';
 
 export interface Migration {
   version: number;

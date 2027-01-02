@@ -1,4 +1,4 @@
-import { AstMetadata, ModelDefinition, SymbolDefinition } from '@norescan/shared';
+import { AstMetadata, ModelDefinition, SymbolDefinition } from '@coderecall/shared';
 
 export function parseSql(sourceText: string, fileName: string): { metadata: AstMetadata; summary: string } {
   const models: ModelDefinition[] = [];

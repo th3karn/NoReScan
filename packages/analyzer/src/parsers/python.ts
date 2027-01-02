@@ -1,4 +1,4 @@
-import { AstMetadata, ExportDefinition, ImportDefinition, RouteDefinition, SymbolDefinition } from '@norescan/shared';
+import { AstMetadata, ExportDefinition, ImportDefinition, RouteDefinition, SymbolDefinition } from '@coderecall/shared';
 
 export function parsePython(sourceText: string, fileName: string): { metadata: AstMetadata; summary: string } {
   const lines = sourceText.split(/\r?\n/);

@@ -1,6 +1,6 @@
 # norescan — Model Context Protocol (MCP) Server Specification
 
-**Package:** `@norescan/mcp-server`  
+**Package:** `@coderecall/mcp-server`  
 **Protocol Version:** MCP 2024-11-05 (Official TypeScript SDK)  
 **Primary Transport:** `stdio` (StdioServerTransport)  
 **Secondary Transport:** Streamable HTTP / SSE  
@@ -9,7 +9,7 @@
 
 ## 1. Overview & Capabilities
 
-The norescan MCP server exposes a high-performance bridge between any MCP-compatible agent (Google Antigravity, Cursor, Claude Code, etc.) and norescan's SQLite memory store.
+The CodeRecall MCP server exposes a high-performance bridge between any MCP-compatible agent (Google Antigravity, Cursor, Claude Code, etc.) and norescan's SQLite memory store.
 
 ---
 

@@ -1,4 +1,4 @@
-import { AstMetadata, SymbolDefinition, ExportDefinition } from '@norescan/shared';
+import { AstMetadata, SymbolDefinition, ExportDefinition } from '@coderecall/shared';
 
 export function parseGeneric(sourceText: string, fileName: string, language: string): { metadata: AstMetadata; summary: string } {
   const symbols: SymbolDefinition[] = [];

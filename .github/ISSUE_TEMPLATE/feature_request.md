@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea or new capability for norescan
+about: Suggest an idea or new capability for coderecall
 title: '[FEAT] '
 labels: enhancement
 assignees: ''

@@ -40,7 +40,7 @@ Existing tools (like ripgrep, AST grep, or naive RAG embeddings) retrieve code b
 - **Blast a Diff Impact Analysis:** Given any git diff or proposed patch (`git diff` or `git diff HEAD~1`), the Cartographer maps changed files to their full upstream dependency cone.
   - **Level 1:** Direct consumers of the changed file.
   - **Level 2–N:** Transitive consumers that may experience subtle regression propagation.
-- **Interactive Visual Dashboard:** A dark-mode Cartographer canvas (`norescan serve`) visually glows hot files in cyan and illuminates blast cones in amber/orange, providing immediate visual confirmation before merging code.
+- **Interactive Visual Dashboard:** A dark-mode Cartographer canvas (`coderecall serve`) visually glows hot files in cyan and illuminates blast cones in amber/orange, providing immediate visual confirmation before merging code.
 
 ---
 

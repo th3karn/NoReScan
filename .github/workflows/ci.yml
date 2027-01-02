@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   test-node:
-    name: Node Test (${{ matrix.os }})
+    name: Node Test (${{ matrix.os }}, Node ${{ matrix.node-version }})
     timeout-minutes: 20
     runs-on: ${{ matrix.os }}
     strategy:
@@ -36,6 +36,9 @@ jobs:
           - windows-latest
           - ${{ inputs.mac_runner || (github.event_name == 'schedule' && 'macos-latest') || 'macos-15-intel' }}
         node-version: [22.x]
+        include:
+          - os: ubuntu-latest
+            node-version: 24.x
 
     steps:
       - name: Checkout repository
@@ -49,11 +52,29 @@ jobs:
       - name: Setup pnpm
         run: npm install -g pnpm@12.16.1
 
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check workspace versions
-        run: node scripts/release.mjs check
+      - name: Validate workspace versions and release eligibility
+        run: pnpm check:release
+
+      - name: Check branding & licensing
+        run: pnpm check:branding && pnpm check:licenses
+
+      - name: Check formatting & lint
+        run: pnpm format:check && pnpm lint
 
       - name: Build packages
         run: pnpm build
@@ -64,6 +85,13 @@ jobs:
       - name: Run unit & integration tests
         run: pnpm test
 
+      - name: Validate package exports & tarballs
+        if: matrix.node-version == '22.x'
+        run: pnpm check:packages
+
+      - name: Clean packed tarball smoke test
+        if: runner.os == 'Linux' && matrix.node-version == '22.x'
+        run: node scripts/test-packed-install.mjs
 
       - name: Set up macOS Python 3.10
         if: runner.os == 'macOS'
@@ -94,6 +122,16 @@ jobs:
       - name: Test macOS Python SDK on 3.12
         if: runner.os == 'macOS'
         run: python -m unittest discover -s sdk/python/tests -p "*.py"
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### CodeRecall CI (${{ matrix.os }}, Node ${{ matrix.node-version }})"
+            echo "- Status: \`${{ job.status }}\`"
+            echo "- Commit: \`${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   test-python:
     name: Python SDK Test (${{ matrix.os }}, ${{ matrix.python-version }})
