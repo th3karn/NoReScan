@@ -145,7 +145,12 @@ if (mode === 'check') {
         const publishArgs = ['publish', tar, '--access', 'public'];
         if (process.env.GITHUB_ACTIONS === 'true') publishArgs.push('--provenance');
         execFileSync(npmBin, publishArgs, { stdio: 'inherit', shell: process.platform === 'win32' });
-        for (let n = 0; n < 6 && !(await present()); n++) await sleep(5000);
+        for (let n = 0; n < 36 && !(await present()); n++) {
+          if (n === 0 || (n + 1) % 3 === 0) {
+            console.log(`Waiting for npm registry to process ${name}@${root.version} (${(n + 1) * 5}s)...`);
+          }
+          await sleep(5000);
+        }
         if (!(await present())) throw new Error('Missing published package after retries');
       }
       console.log('Verified', name, root.version);
