@@ -65,7 +65,7 @@ export function createProgram(): Command {
     return { core, output };
   };
 
-  // 1. norescan init [name]
+  // 1. coderecall init [name]
   program
     .command('init [name]')
     .description('Initialize norescan in the repository')
@@ -86,7 +86,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 2. norescan scan [--force]
+  // 2. coderecall scan [--force]
   program
     .command('scan')
     .description('Scan repository, fingerprint files, and incrementally update analysis cache')
@@ -99,7 +99,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('scan', 'Scan completed', summary, core.config?.projectId);
         } else {
-          output.raw(pc.bold(pc.cyan('\nnorescan Index Summary')));
+          output.raw(pc.bold(pc.cyan('\nCodeRecall Index Summary')));
           output.raw('----------------------------------------');
           output.raw(`Total files scanned:       ${pc.bold(summary.scanned)}`);
           output.raw(`Unchanged files (reused):  ${pc.green(summary.unchanged)}`);
@@ -118,7 +118,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 3. norescan refresh [path]
+  // 3. coderecall refresh [path]
   program
     .command('refresh [filePath]')
     .description('Re-analyze a specific file or all modified files')
@@ -136,7 +136,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 4. norescan status
+  // 4. coderecall status
   program
     .command('status')
     .description('Display persistent memory status, file counts, and cache health')
@@ -148,7 +148,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('status', 'Status retrieved', status, status.projectId);
         } else {
-          output.raw(pc.bold(pc.cyan(`\nnorescan Status â€” ${status.projectName}`)));
+          output.raw(pc.bold(pc.cyan(`\nCodeRecall Status â€” ${status.projectName}`)));
           output.raw('----------------------------------------');
           output.raw(`Total indexed files:   ${pc.bold(status.totalFiles)}`);
           output.raw(`Valid cached analyses: ${pc.green(status.validAnalyses)}`);
@@ -166,7 +166,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 5. norescan context <query>
+  // 5. coderecall context <query>
   program
     .command('context <query>')
     .description('Retrieve task-relevant files, dependencies, and decisions within token budget')
@@ -238,7 +238,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 7. norescan explain <path>
+  // 7. coderecall explain <path>
   program
     .command('explain <filePath>')
     .description('Explain stored AST analysis, symbols, exports, and dependencies for a file')
@@ -274,7 +274,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 8. norescan diff [--cached]
+  // 8. coderecall diff [--cached]
   program
     .command('diff')
     .description('Show added, modified, deleted, and unchanged files compared to stored memory')
@@ -301,7 +301,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 9. norescan deps <path> [--tree] [--circular]
+  // 9. coderecall deps <path> [--tree] [--circular]
   program
     .command('deps <filePath>')
     .description('Inspect file dependencies, blast radius, upstream/downstream graph, and circular dependencies')
@@ -341,7 +341,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 10. norescan search <query> [--limit <n>]
+  // 10. coderecall search <query> [--limit <n>]
   program
     .command('search <query>')
     .description('Search project memory across file paths, symbols, routes, and architectural decisions')
@@ -392,7 +392,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 11. norescan decisions [add|list]
+  // 11. coderecall decisions [add|list]
   const decisionsCmd = program.command('decisions').description('Manage or view architectural decisions (ADRs)');
 
   decisionsCmd
@@ -453,7 +453,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 12. norescan history [--limit <n>]
+  // 12. coderecall history [--limit <n>]
   program
     .command('history')
     .description('View agent session activity history and tasks')
@@ -488,7 +488,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 13. norescan watch [--debounce <ms>]
+  // 13. coderecall watch [--debounce <ms>]
   program
     .command('watch')
     .description('Watch workspace for file changes and perform real-time incremental re-indexing')
@@ -530,7 +530,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 14. norescan mcp
+  // 14. coderecall mcp
   program
     .command('mcp')
     .description('Run the norescan Model Context Protocol server on stdio')
@@ -544,14 +544,14 @@ export function createProgram(): Command {
         const server = createMcpServer(core);
         const transport = new StdioServerTransport();
         await server.connect(transport);
-        process.stderr.write(`norescan MCP server running on stdio for project: ${core.config?.projectName || 'workspace'}\n`);
+        process.stderr.write(`CodeRecall MCP server running on stdio for project: ${core.config?.projectName || 'workspace'}\n`);
       } catch (err: any) {
         process.stderr.write(`Fatal MCP error: ${err.message}\n`);
         process.exit(1);
       }
     });
 
-  // 15. norescan agent [list|install|uninstall|validate]
+  // 15. coderecall agent [list|install|uninstall|validate]
   const agentCmd = program.command('agent').description('Manage integrations for AI coding agents');
 
   agentCmd
@@ -651,19 +651,19 @@ export function createProgram(): Command {
       output.success('agent:validate', 'Validation completed', results);
     });
 
-  // 16. norescan skill [list|install|validate]
+  // 16. coderecall skill [list|install|validate]
   const skillCmd = program.command('skill').description('Manage norescan Agent Skills');
 
   skillCmd
     .command('list', { isDefault: true })
-    .description('List available norescan skills')
+    .description('List available coderecall skills')
     .action(async (options, cmd) => {
       const { output } = getCore(cmd);
       const skills = [
         {
-          name: 'norescan-memory',
+          name: 'coderecall-memory',
           description: 'Persistent codebase-memory layer for AI coding agents with verified cache and ADRs',
-          location: 'skills/norescan-memory/SKILL.md',
+          location: 'skills/coderecall-memory/SKILL.md',
         },
       ];
       output.success('skill:list', 'Available skills', skills);
@@ -671,10 +671,10 @@ export function createProgram(): Command {
 
   skillCmd
     .command('install')
-    .description('Install norescan-memory skill to active agent directory')
+    .description('Install coderecall-memory skill to active agent directory')
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
-      const targetDir = path.join(core.projectRoot, '.agents', 'skills', 'norescan-memory');
+      const targetDir = path.join(core.projectRoot, '.agents', 'skills', 'coderecall-memory');
       await fs.mkdir(targetDir, { recursive: true });
       output.success('skill:install', `Skill installed to ${targetDir}`, { targetDir });
     });
@@ -684,7 +684,7 @@ export function createProgram(): Command {
     .description('Validate skill definition and configuration files')
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
-      const skillFile = path.join(core.projectRoot, 'skills', 'norescan-memory', 'SKILL.md');
+      const skillFile = path.join(core.projectRoot, 'skills', 'coderecall-memory', 'SKILL.md');
       try {
         await fs.access(skillFile);
         output.success('skill:validate', 'Skill file is valid', { file: skillFile, valid: true });
@@ -693,7 +693,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 17. norescan doctor
+  // 17. coderecall doctor
   program
     .command('doctor')
     .description('Run system diagnostics and verify database integrity')
@@ -721,7 +721,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 18. norescan clean [--stale|--all]
+  // 18. coderecall clean [--stale|--all]
   program
     .command('clean')
     .description('Clean cached analyses or reset memory database')
@@ -741,7 +741,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 19. norescan export [--output <file>]
+  // 19. coderecall export [--output <file>]
   program
     .command('export')
     .description('Export project memory records into a portable JSON document')
@@ -766,7 +766,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 20. norescan import <file>
+  // 20. coderecall import <file>
   program
     .command('import <file>')
     .description('Import project memory records from a JSON file into SQLite')
@@ -787,7 +787,7 @@ export function createProgram(): Command {
       }
     });
 
-  // 21. norescan db [status|migrate|backup]
+  // 21. coderecall db [status|migrate|backup]
   const dbCmd = program.command('db').description('Direct SQLite database maintenance and operations');
 
   dbCmd
@@ -831,8 +831,8 @@ export function createProgram(): Command {
       }
     });
 
-  // 22. norescan config [list|get|set|reset]
-  const configCmd = program.command('config').description('Inspect or modify norescan configuration');
+  // 22. coderecall config [list|get|set|reset]
+  const configCmd = program.command('config').description('Inspect or modify coderecall configuration');
 
   configCmd
     .command('list', { isDefault: true })
@@ -892,7 +892,7 @@ export function createProgram(): Command {
   // Polyglot & Ecosystem Intelligence Commands
   // ==========================================
 
-  // norescan languages
+  // coderecall languages
   program
     .command('languages')
     .description('Detect programming languages, file distribution, and monorepo components')
@@ -928,7 +928,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan ecosystems
+  // coderecall ecosystems
   program
     .command('ecosystems')
     .description('List active and supported package managers and ecosystem adapters')
@@ -956,7 +956,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan packages [list|tree|explain <pkg>]
+  // coderecall packages [list|tree|explain <pkg>]
   const packagesCmd = program.command('packages').description('Inspect package manager dependencies across ecosystems');
 
   packagesCmd
@@ -1008,7 +1008,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan commands [search <q>|explain <cmd>]
+  // coderecall commands [search <q>|explain <cmd>]
   const commandsCmd = program.command('commands').description('Command intelligence: search and explain discovered scripts and commands');
 
   commandsCmd
@@ -1079,7 +1079,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan env [doctor|check]
+  // coderecall env [doctor|check]
   const envCmd = program.command('env').description('Environment intelligence: toolchain versions and requirements');
 
   envCmd
@@ -1109,7 +1109,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan workspace [list|graph]
+  // coderecall workspace [list|graph]
   const wsCmd = program.command('workspace').description('Monorepo workspace packages and members');
 
   wsCmd
@@ -1138,7 +1138,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan run <command>
+  // coderecall run <command>
   program
     .command('run <commandName>')
     .description('Safely execute an authorized project command with preflight security check')
@@ -1168,7 +1168,7 @@ export function createProgram(): Command {
   // Causal Graph, Hot Files & Diff Blast Commands
   // ==========================================
 
-  // norescan graph [--format <json|dot|mermaid>]
+  // coderecall graph [--format <json|dot|mermaid>]
   program
     .command('graph')
     .description('Display or export the full causal dependency graph')
@@ -1192,7 +1192,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan hot-files [--limit <n>]
+  // coderecall hot-files [--limit <n>]
   program
     .command('hot-files')
     .description('List the most load-bearing files in the project (highest in-degree)')
@@ -1221,7 +1221,7 @@ export function createProgram(): Command {
       }
     });
 
-  // norescan blast <file-or-diff>
+  // coderecall blast <file-or-diff>
   program
     .command('blast <fileOrDiff>')
     .description('Calculate blast radius cone of potential breakage from file path or git diff')
@@ -1447,17 +1447,17 @@ export function createProgram(): Command {
 
   program
     .command('login')
-    .description('Authenticate with NoReScan Cloud and link this device')
+    .description('Authenticate with CodeRecall Cloud and link this device')
     .option('--token <token>', 'API access token or JWT')
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
         if (!options.token && !process.env.NORESCAN_TOKEN) {
-          output.raw(pc.bold('\nNoReScan Cloud Authentication'));
+          output.raw(pc.bold('\nCodeRecall Cloud Authentication'));
           output.raw('----------------------------------------');
-          output.raw('To link this machine to your NoReScan Cloud account:');
+          output.raw('To link this machine to your CodeRecall Cloud account:');
           output.raw(pc.cyan('1. Generate an API token at https://app.norescan.dev/settings/tokens'));
-          output.raw(pc.cyan('2. Run: norescan login --token <your-token>\n'));
+          output.raw(pc.cyan('2. Run: coderecall login --token <your-token>\n'));
           output.raw('Use a Supabase access token via NORESCAN_TOKEN.');
           return;
         }
@@ -1467,7 +1467,7 @@ export function createProgram(): Command {
           output.success('login', `Logged in as ${user.email}`, user);
         } else {
           output.raw('');
-          output.success('login', `Successfully authenticated with NoReScan Cloud!`);
+          output.success('login', `Successfully authenticated with CodeRecall Cloud!`);
           output.raw(`  ${pc.bold('Email:')}     ${user.email}`);
           output.raw(`  ${pc.bold('User ID:')}   ${user.userId}`);
           output.raw(`  ${pc.bold('Plan:')}      ${pc.green(user.plan.toUpperCase())}`);
@@ -1487,7 +1487,7 @@ export function createProgram(): Command {
 
   program
     .command('logout')
-    .description('Log out of NoReScan Cloud and remove local credentials')
+    .description('Log out of CodeRecall Cloud and remove local credentials')
     .action(async (options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
@@ -1515,7 +1515,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('whoami', 'Authentication status', info);
         } else {
-          output.raw(pc.bold('\nNoReScan Identity & Cloud Status'));
+          output.raw(pc.bold('\nCodeRecall Identity & Cloud Status'));
           output.raw('----------------------------------------');
           if (info.loggedIn && info.account) {
             output.raw(`  ${pc.bold('Status:')}      ${pc.green('Logged In')}`);
@@ -1531,7 +1531,7 @@ export function createProgram(): Command {
             output.raw(`  ${pc.bold('Status:')}      ${pc.yellow('Not Logged In')}`);
             output.raw(`  ${pc.bold('Mode:')}        Local-first Community Engine (${pc.green('Free Forever')})`);
             output.raw(`  ${pc.bold('Device ID:')}   ${info.deviceId}`);
-            output.raw(`  ${pc.bold('Cloud Sync:')}  Disabled (run ${pc.cyan('norescan login')} to enable multi-device sync)\n`);
+            output.raw(`  ${pc.bold('Cloud Sync:')}  Disabled (run ${pc.cyan('coderecall login')} to enable multi-device sync)\n`);
           }
         }
       } catch (err: any) {
@@ -1662,7 +1662,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('billing:plan', 'Current plan and entitlements', info.entitlements);
         } else {
-          output.raw(pc.bold('\nNoReScan Subscription & Plan Details'));
+          output.raw(pc.bold('\nCodeRecall Subscription & Plan Details'));
           output.raw('----------------------------------------');
           output.raw(`  ${pc.bold('Current Plan:')}   ${pc.cyan(info.entitlements.plan.toUpperCase())}`);
           output.raw(`  ${pc.bold('Cloud Sync:')}     ${info.entitlements.features.cloudSync ? pc.green('Active') : pc.gray('Inactive')}`);
@@ -1704,7 +1704,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('billing:checkout', 'Checkout session created', session);
         } else {
-          output.raw(pc.bold('\nNoReScan Checkout'));
+          output.raw(pc.bold('\nCodeRecall Checkout'));
           output.raw('----------------------------------------');
           output.raw(`  ${pc.bold('Plan:')}       ${session.plan.toUpperCase()}`);
           output.raw(`  ${pc.bold('Provider:')}   ${session.provider}`);
@@ -1747,7 +1747,7 @@ export function createProgram(): Command {
       const { core, output } = getCore(cmd);
       try {
         const user = core.auth.whoami().account;
-        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run coderecall init first');
         const ownerId = user?.userId || 'usr_owner';
         const seats = Number(options.seats);
         if (!Number.isSafeInteger(seats) || seats < 1) throw new Error('Invalid seats');
@@ -1775,7 +1775,7 @@ export function createProgram(): Command {
     .action(async (orgId, email, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run coderecall init first');
         const member = options.cloud ? await teamRequest(core, 'invite', {
           org:orgId, invite_email:email, invite_role:options.role,
         }) : core.teams.inviteMember(orgId, email, options.role);
@@ -1799,7 +1799,7 @@ export function createProgram(): Command {
     .action(async (orgId, options, cmd) => {
       const { core, output } = getCore(cmd);
       try {
-        if (!options.cloud && !await core.loadConfig()) throw new Error('Run norescan init first');
+        if (!options.cloud && !await core.loadConfig()) throw new Error('Run coderecall init first');
         const org = options.cloud ? await teamRequest(core, 'config', {org:orgId}) : core.teams.getOrganization(orgId);
         if (!org) throw new Error('Unknown organization');
         const config = core.teams.generateTeamAgentConfig(org);
@@ -1881,7 +1881,7 @@ export function createProgram(): Command {
         if (cmd.optsWithGlobals().json) {
           output.success('marketplace:list', 'Extensions list', extensions);
         } else {
-          output.raw(pc.bold('\nNoReScan Ecosystem Marketplace'));
+          output.raw(pc.bold('\nCodeRecall Ecosystem Marketplace'));
           output.raw('----------------------------------------');
           for (const ext of extensions) {
             output.raw(`  • ${pc.bold(ext.name)} (${ext.version}) [${pc.cyan(ext.type)}]`);

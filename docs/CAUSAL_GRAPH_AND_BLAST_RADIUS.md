@@ -34,7 +34,7 @@ Using a breadth-first search (BFS) starting from the changed seed files, noresca
 
 ## 3. Interactive Web Dashboard UI
 
-Running `norescan serve` starts an HTTP server serving the interactive Cartographer dashboard UI:
+Running `coderecall serve` starts an HTTP server serving the interactive Cartographer dashboard UI:
 - **Hot Files Panel:** Click any hot file to see its dependents highlighted.
 - **Diff Input Box:** Paste output from `git diff` or `git diff HEAD~1` and click **"💥 Blast Diff"**.
 - **Interactive Force-Directed Canvas:**
@@ -49,19 +49,19 @@ Running `norescan serve` starts an HTTP server serving the interactive Cartograp
 
 ```bash
 # Export causal graph in mermaid flowchart format
-norescan graph --format mermaid
+coderecall graph --format mermaid
 
 # Export causal graph in Graphviz DOT format
-norescan graph --format dot
+coderecall graph --format dot
 
 # Inspect hot files with highest in-degree
-norescan hot-files --limit 15
+coderecall hot-files --limit 15
 
 # Blast a specific file or a git diff string
-norescan blast src/auth/service.ts
-norescan blast "$(git diff HEAD~1)"
+coderecall blast src/auth/service.ts
+coderecall blast "$(git diff HEAD~1)"
 
 # Start REST API and interactive Web UI
-norescan serve --port 31415
+coderecall serve --port 31415
 ```
 

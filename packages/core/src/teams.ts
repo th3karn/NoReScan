@@ -148,22 +148,22 @@ export class TeamWorkspaceManager {
    */
   public generateTeamAgentConfig(org: Organization): { cursorRules: string; agentsMd: string } {
     const cursorRules = `# Team Rules for ${org.name}
-# Managed by NoReScan Cloud Team Infrastructure (Org ID: ${org.id})
-- Always query NoReScan memory before scanning the repository: run "norescan context <task>"
-- Use "norescan remember <file>" immediately after creating or modifying source code
+# Managed by CodeRecall Cloud Team Infrastructure (Org ID: ${org.id})
+- Always query NoReScan memory before scanning the repository: run "coderecall context <task>"
+- Use "coderecall remember <file>" immediately after creating or modifying source code
 - Respect shared team architectural decisions (ADRs) recorded in NoReScan
 `;
 
     const agentsMd = `# ${org.name} — Coding Agent Workspace Instructions
-<!-- norescan:TEAM:START -->
+<!-- coderecall:TEAM:START -->
 Organization: ${org.name} (${org.id})
 Plan: ${org.plan.toUpperCase()} (Shared Team Memory)
 
-1. Before coding tasks: Retrieve task context using MCP "get_task_context" or "norescan context"
-2. When creating files: Call "remember_file(path)" or "norescan remember <path>"
-3. When tests fail: Call "diagnose_and_fix(autoFix: true)" or "norescan fix"
+1. Before coding tasks: Retrieve task context using MCP "get_task_context" or "coderecall context"
+2. When creating files: Call "remember_file(path)" or "coderecall remember <path>"
+3. When tests fail: Call "diagnose_and_fix(autoFix: true)" or "coderecall fix"
 4. Architectural decisions: Record technical consensus using "record_decision"
-<!-- norescan:TEAM:END -->
+<!-- coderecall:TEAM:END -->
 `;
 
     return { cursorRules, agentsMd };

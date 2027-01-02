@@ -198,9 +198,9 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
       const configs = teams.generateTeamAgentConfig(org);
 
       expect(configs.cursorRules).toContain('Acme Studio');
-      expect(configs.cursorRules).toContain('norescan remember');
+      expect(configs.cursorRules).toContain('coderecall remember');
       expect(configs.agentsMd).toContain('Acme Studio');
-      expect(configs.agentsMd).toContain('<!-- norescan:TEAM:START -->');
+      expect(configs.agentsMd).toContain('<!-- coderecall:TEAM:START -->');
     });
   });
 
@@ -262,7 +262,7 @@ describe('Phases 3 to 6: Commercial & Enterprise Infrastructure Tests', () => {
       const extensions = marketplace.listExtensions();
       expect(extensions.length).toBeGreaterThanOrEqual(4);
 
-      const pythonExt = marketplace.getExtension('@norescan/ext-python');
+      const pythonExt = marketplace.getExtension('@coderecall/ext-python');
       expect(pythonExt?.author).toBe('LostGit Solutions');
 
       // Register custom extension

@@ -1,7 +1,7 @@
 # norescan — Security & Threat Model
 
 **Organization:** LostGit Solutions  
-**Repository:** [https://github.com/th3karn/norescan](https://github.com/th3karn/norescan)  
+**Repository:** [https://github.com/th3karn/CodeRecall](https://github.com/th3karn/CodeRecall)  
 
 ---
 

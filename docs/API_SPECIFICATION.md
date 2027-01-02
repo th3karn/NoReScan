@@ -26,7 +26,7 @@ export interface CliResponse<T = unknown> {
 }
 ```
 
-### Example: `norescan status --json`
+### Example: `coderecall status --json`
 ```json
 {
   "success": true,

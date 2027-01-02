@@ -20,7 +20,7 @@ norescan sits as an intelligent caching and context layer between the developer'
                        +-----------------+-----------------+
                        |                                   |
                        v                                   v
-             [ norescan CLI ]                      [ norescan MCP Server ]
+             [ norescan CLI ]                      [ CodeRecall MCP Server ]
              (Commander.js)                        (Official MCP SDK stdio)
                        |                                   |
                        +-----------------+-----------------+
@@ -73,7 +73,7 @@ norescan/
 │   └── agent-adapters/     # Configuration generators & adapters for Antigravity, Cursor, Claude
 │
 ├── skills/
-│   └── norescan-memory/    # Standard portable Agent Skill (SKILL.md, references, scripts)
+│   └── coderecall-memory/    # Standard portable Agent Skill (SKILL.md, references, scripts)
 │
 ├── docs/                   # PRD, TAD, ARCHITECTURE, DATABASE, SECURITY, etc.
 ├── tests/                  # Integration and E2E test suites

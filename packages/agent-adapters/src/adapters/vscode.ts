@@ -20,8 +20,8 @@ export class VSCodeAdapter implements AgentAdapter {
       if (!mcpConfig.mcpServers) mcpConfig.mcpServers = {};
     } catch { }
 
-    mcpConfig.mcpServers['norescan'] = {
-      command: 'norescan-mcp',
+    mcpConfig.mcpServers['coderecall'] = {
+      command: 'coderecall-mcp',
       args: [],
     };
 
@@ -34,7 +34,7 @@ export class VSCodeAdapter implements AgentAdapter {
     // 2. .github/copilot-instructions.md
     const githubDir = path.join(projectRoot, '.github');
     const copilotFile = path.join(githubDir, 'copilot-instructions.md');
-    const banner = '<!-- norescan:COPILOT:START -->';
+    const banner = '<!-- coderecall:COPILOT:START -->';
     let existing = '';
     try {
       existing = await fs.readFile(copilotFile, 'utf8');
@@ -43,9 +43,9 @@ export class VSCodeAdapter implements AgentAdapter {
     if (!existing.includes(banner)) {
       const instructions = `
 ${banner}
-# norescan Context Protocol
-Query norescan (\`norescan context "<task>"\`) before modifying code to inspect cached structural summaries, routes, and dependency relationships.
-<!-- norescan:COPILOT:END -->
+# coderecall Context Protocol
+Query coderecall (\`coderecall context "<task>"\`) before modifying code to inspect cached structural summaries, routes, and dependency relationships.
+<!-- coderecall:COPILOT:END -->
 `;
       const updated = existing ? `${existing.trim()}\n\n${instructions.trim()}\n` : instructions.trim() + '\n';
       if (!dryRun) {
@@ -64,8 +64,8 @@ Query norescan (\`norescan context "<task>"\`) before modifying code to inspect 
     try {
       const content = await fs.readFile(mcpFile, 'utf8');
       const parsed = JSON.parse(content);
-      if (parsed.mcpServers?.['norescan']) {
-        delete parsed.mcpServers['norescan'];
+      if (parsed.mcpServers?.['coderecall']) {
+        delete parsed.mcpServers['coderecall'];
         if (!dryRun) await fs.writeFile(mcpFile, JSON.stringify(parsed, null, 2), 'utf8');
         removed.push(mcpFile);
       }
@@ -78,7 +78,7 @@ Query norescan (\`norescan context "<task>"\`) before modifying code to inspect 
     try {
       const mcpFile = path.join(projectRoot, '.vscode', 'mcp.json');
       const content = await fs.readFile(mcpFile, 'utf8');
-      return content.includes('norescan-mcp');
+      return content.includes('coderecall-mcp');
     } catch {
       return false;
     }

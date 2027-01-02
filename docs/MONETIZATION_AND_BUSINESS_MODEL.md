@@ -1,8 +1,8 @@
-# NoReScan — Monetization, Business Model & Cloud Architecture
+# CodeRecall — Monetization, Business Model & Cloud Architecture
 
-**Product:** NoReScan  
+**Product:** CodeRecall  
 **Organization:** LostGit Solutions  
-**Repository:** [https://github.com/th3karn/NoReScan](https://github.com/th3karn/NoReScan)  
+**Repository:** [https://github.com/th3karn/CodeRecall](https://github.com/th3karn/CodeRecall)  
 **Licensing Model:** Open Core (Apache-2.0 Local Engine + Commercial Hosted Cloud)  
 **Target Market:** Global & Indian AI-assisted Software Developers, Agencies, and Engineering Teams  
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Core Philosophy
 
-NoReScan follows an **Open Core + Cloud SaaS + Enterprise** business model.
+CodeRecall follows an **Open Core + Cloud SaaS + Enterprise** business model.
 
 ### The Foundational Golden Rule:
 > **The developer owns their local codebase memory.**  
@@ -50,7 +50,7 @@ Developers using tools like Google Antigravity, Cursor, Claude Code, Windsurf, a
 To protect gross margins and ensure long-term SaaS profitability:
 
 1. **Bring Your Own Key (BYOK):**
-   * NoReScan SaaS **never** subsidizes arbitrary LLM inference costs.
+   * CodeRecall SaaS **never** subsidizes arbitrary LLM inference costs.
    * If an agent workflow requires external LLM completion, the developer or organization supplies their own API credentials (OpenAI, Anthropic, Gemini, OpenRouter).
 2. **Zero Source Code Upload Guarantee:**
    * Raw source code and proprietary file contents **never leave the local filesystem**.
@@ -201,12 +201,12 @@ CREATE TABLE devices (
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │ Phase 2: Cloud Auth & Device Pairing (COMPLETED ✅)                     │
-│ - Credentials store (~/.norescan/credentials.json), norescan login     │
+│ - Credentials store (~/.norescan/credentials.json), coderecall login     │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │ Phase 3: Client-Side Encrypted Cloud Backup & Sync (COMPLETED ✅)      │
-│ - AES-256-GCM envelope encryption, norescan backup, norescan restore   │
+│ - AES-256-GCM envelope encryption, coderecall backup, coderecall restore   │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
@@ -230,8 +230,8 @@ CREATE TABLE devices (
 ## 8. Implementation Verification Status
 
 1. **Phase 1 (Open Source Engine):** Verified 100% on npm with 13 packages.
-2. **Phase 2 (Cloud Identity & Device Pairing):** Verified with unit and CLI tests (`norescan login`, `whoami`, `devices`, `logout`).
-3. **Phase 3 (Encrypted Backup & Sync):** Verified with AES-256-GCM zero-knowledge encryption tests (`norescan backup`, `restore`).
+2. **Phase 2 (Cloud Identity & Device Pairing):** Verified with unit and CLI tests (`coderecall login`, `whoami`, `devices`, `logout`).
+3. **Phase 3 (Encrypted Backup & Sync):** Verified with AES-256-GCM zero-knowledge encryption tests (`coderecall backup`, `restore`).
 4. **Phase 4 (Billing Engine):** Verified with Razorpay/Paddle/Stripe checkout sessions, HMAC-SHA256 webhooks, and signed entitlements.
 5. **Phase 5 (Team Collaboration):** Verified with team organization workspace lifecycle, seat limits, RBAC, and agent config generation.
 6. **Phase 6 (Enterprise Audit & Marketplace):** Verified with tamper-evident SHA-256 chained audit logs, VPC validation, and extension discovery.

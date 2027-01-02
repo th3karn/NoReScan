@@ -6,21 +6,24 @@ import urllib.error
 from typing import Any, Dict, List, Optional
 
 
-class NoReScanClient:
+class CodeRecallClient:
     """
-    Python client for NoReScan codebase memory layer.
+    Python client for CodeRecall codebase memory layer (by LostGit Solutions).
     Supports direct local SQLite queries (zero network dependencies) or REST API.
+    Falls back to legacy .norescan/norescan.db if .coderecall/coderecall.db is absent.
     """
 
     def __init__(self, project_path: str = ".", api_url: Optional[str] = None):
         self.project_path = os.path.abspath(project_path)
-        self.db_path = os.path.join(self.project_path, ".norescan", "norescan.db")
+        primary = os.path.join(self.project_path, ".coderecall", "coderecall.db")
+        legacy = os.path.join(self.project_path, ".norescan", "norescan.db")
+        self.db_path = primary if os.path.isfile(primary) or not os.path.isfile(legacy) else legacy
         self.api_url = api_url.rstrip("/") if api_url else None
 
     def _get_db(self) -> sqlite3.Connection:
         if not os.path.isfile(self.db_path):
             raise FileNotFoundError(
-                f"norescan database not found at {self.db_path}. Run 'norescan init' and 'norescan scan' first."
+                f"CodeRecall database not found at {self.db_path}. Run 'coderecall init' and 'coderecall scan' first."
             )
         conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
@@ -63,7 +66,6 @@ class NoReScanClient:
             if not proj:
                 return []
 
-            # In-degree: count how many files import this file
             query = """
                 SELECT f.relative_path, count(d.id) as in_degree
                 FROM files f
@@ -96,7 +98,6 @@ class NoReScanClient:
                 if depth >= max_depth:
                     continue
 
-                # Files that import current_file
                 dependents = conn.execute(
                     """
                     SELECT f.relative_path
@@ -163,7 +164,7 @@ class NoReScanClient:
 
     def _fetch_api(self, endpoint: str) -> Any:
         url = f"{self.api_url}{endpoint}"
-        req = urllib.request.Request(url, headers={"User-Agent": "norescan-Python-SDK/0.1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "CodeRecall-Python-SDK/0.2.0"})
         with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
@@ -173,9 +174,12 @@ class NoReScanClient:
         req = urllib.request.Request(
             url,
             data=payload,
-            headers={"Content-Type": "application/json", "User-Agent": "norescan-Python-SDK/0.1.0"},
+            headers={"Content-Type": "application/json", "User-Agent": "CodeRecall-Python-SDK/0.2.0"},
             method="POST",
         )
         with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
+
+# Backward-compatibility alias for legacy imports
+NoReScanClient = CodeRecallClient

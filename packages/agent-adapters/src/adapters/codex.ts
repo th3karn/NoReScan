@@ -9,7 +9,7 @@ export class CodexAdapter implements AgentAdapter {
 
   public async install(projectRoot: string, dryRun = false): Promise<string[]> {
     const agentsMdPath = path.join(projectRoot, 'AGENTS.md');
-    const banner = '<!-- norescan:CODEX:START -->';
+    const banner = '<!-- coderecall:CODEX:START -->';
     let existing = '';
     try {
       existing = await fs.readFile(agentsMdPath, 'utf8');
@@ -18,9 +18,9 @@ export class CodexAdapter implements AgentAdapter {
     if (!existing.includes(banner)) {
       const instructions = `
 ${banner}
-# norescan Context Protocol for Codex
-Run \`norescan context "<task description>"\` before modifying code to review existing file analyses, dependency blast radius, and architectural decisions.
-<!-- norescan:CODEX:END -->
+# coderecall Context Protocol for Codex
+Run \`coderecall context "<task description>"\` before modifying code to review existing file analyses, dependency blast radius, and architectural decisions.
+<!-- coderecall:CODEX:END -->
 `;
       const updated = existing ? `${existing.trim()}\n\n${instructions.trim()}\n` : instructions.trim() + '\n';
       if (!dryRun) await fs.writeFile(agentsMdPath, updated, 'utf8');
@@ -33,9 +33,9 @@ Run \`norescan context "<task description>"\` before modifying code to review ex
     const agentsMdPath = path.join(projectRoot, 'AGENTS.md');
     try {
       const content = await fs.readFile(agentsMdPath, 'utf8');
-      if (content.includes('<!-- norescan:CODEX:START -->')) {
+      if (content.includes('<!-- coderecall:CODEX:START -->')) {
         const cleaned = content.replace(
-          /<!-- norescan:CODEX:START -->[\s\S]*?<!-- norescan:CODEX:END -->/g,
+          /<!-- coderecall:CODEX:START -->[\s\S]*?<!-- coderecall:CODEX:END -->/g,
           ''
         ).trim() + '\n';
         if (!dryRun) await fs.writeFile(agentsMdPath, cleaned, 'utf8');
@@ -49,7 +49,7 @@ Run \`norescan context "<task description>"\` before modifying code to review ex
     try {
       const agentsMdPath = path.join(projectRoot, 'AGENTS.md');
       const content = await fs.readFile(agentsMdPath, 'utf8');
-      return content.includes('norescan:CODEX');
+      return content.includes('coderecall:CODEX');
     } catch {
       return false;
     }

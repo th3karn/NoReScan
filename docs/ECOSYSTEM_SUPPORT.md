@@ -43,7 +43,7 @@ norescan automatically parses package manifests and project files to extract saf
 - **Dev commands:** `npm run dev`, `cargo run`, `fastapi dev`, `python manage.py runserver`.
 
 ### Security Policy & Safe Command Runner
-Every command executed via `norescan run <cmd>` or MCP `execute_command` passes through the `SafeCommandRunner` security policy:
+Every command executed via `coderecall run <cmd>` or MCP `execute_command` passes through the `SafeCommandRunner` security policy:
 - **Permanently Blocked:** Arbitrary pipe-to-shell patterns (`curl | sh`, `wget | bash`), fork bombs, recursive filesystem destruction (`rm -rf /`), destructive disk operations.
 - **Pre-flight Inspection:** Commands declare working directories, network requirements, and side effects.
 

@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "norescan": {
-      "command": "norescan-mcp",
+    "coderecall": {
+      "command": "coderecall-mcp",
       "args": [],
       "env": {}
     }
