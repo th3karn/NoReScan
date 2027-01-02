@@ -53,13 +53,14 @@ jobs:
         run: npm install -g pnpm@12.16.1
 
       - name: Get pnpm store directory
+        id: pnpm-cache
         shell: bash
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+        run: echo "store_path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
 
       - name: Cache pnpm store
         uses: actions/cache@v4
         with:
-          path: ${{ env.STORE_PATH }}
+          path: ${{ steps.pnpm-cache.outputs.store_path }}
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
@@ -70,11 +71,17 @@ jobs:
       - name: Validate workspace versions and release eligibility
         run: pnpm check:release
 
-      - name: Check branding & licensing
-        run: pnpm check:branding && pnpm check:licenses
+      - name: Check branding
+        run: pnpm check:branding
 
-      - name: Check formatting & lint
-        run: pnpm format:check && pnpm lint
+      - name: Check licensing
+        run: pnpm check:licenses
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Run lint
+        run: pnpm lint
 
       - name: Build packages
         run: pnpm build
