@@ -141,7 +141,10 @@ if (mode === 'check') {
     try {
       if (!(await present())) {
         const tar = path.join(out, `${name.slice(1).replace('/', '-')}-${root.version}.tgz`);
-        execFileSync('npm', ['publish', tar, '--access', 'public', '--provenance'], { stdio: 'inherit' });
+        const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+        const publishArgs = ['publish', tar, '--access', 'public'];
+        if (process.env.GITHUB_ACTIONS === 'true') publishArgs.push('--provenance');
+        execFileSync(npmBin, publishArgs, { stdio: 'inherit', shell: process.platform === 'win32' });
         for (let n = 0; n < 6 && !(await present()); n++) await sleep(5000);
         if (!(await present())) throw new Error('Missing published package after retries');
       }
