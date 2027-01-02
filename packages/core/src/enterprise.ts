@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { AuditEvent, defaultLogger } from '@norescan/shared';
+import { AuditEvent, defaultLogger } from '@coderecall/shared';
 
 export interface VpcConfig {
   databaseUrl: string;

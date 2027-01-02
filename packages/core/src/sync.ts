@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
-import { SyncRepository, StoredSyncCursor, StoredSyncQueueItem, NoReScanDatabase } from '@norescan/database';
-import { defaultLogger } from '@norescan/shared';
+import { SyncRepository, StoredSyncCursor, StoredSyncQueueItem, NoReScanDatabase } from '@coderecall/database';
+import { defaultLogger } from '@coderecall/shared';
 
 export interface SyncPayload {
   projectId: string;

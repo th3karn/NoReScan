@@ -15,16 +15,16 @@ import {
   StoredProjectCommand,
   StoredPackageDependency,
   StoredWorkspaceMember,
-} from '@norescan/database';
-import { FileScanner } from '@norescan/scanner';
-import { diffFingerprints, computeFingerprint } from '@norescan/fingerprint';
-import { CodeAnalyzer, CURRENT_ANALYZER_VERSION, CURRENT_SCHEMA_VERSION } from '@norescan/analyzer';
+} from '@coderecall/database';
+import { FileScanner } from '@coderecall/scanner';
+import { diffFingerprints, computeFingerprint } from '@coderecall/fingerprint';
+import { CodeAnalyzer, CURRENT_ANALYZER_VERSION, CURRENT_SCHEMA_VERSION } from '@coderecall/analyzer';
 import {
   DependencyGraph,
   resolveImportSpecifier,
   ConservativeInvalidator,
-} from '@norescan/dependency-graph';
-import { TaskContextEngine } from '@norescan/context-engine';
+} from '@coderecall/dependency-graph';
+import { TaskContextEngine } from '@coderecall/context-engine';
 import {
   UniversalLanguageDetector,
   EcosystemRegistry,
@@ -34,7 +34,7 @@ import {
   MonorepoComponent,
   RuntimeEnvironment,
   CommandInspection,
-} from '@norescan/ecosystems';
+} from '@coderecall/ecosystems';
 import {
   normalizePath,
   NoReScanConfig,
@@ -47,7 +47,7 @@ import {
   DependencyEdge,
   DecisionRecord,
   AgentSession,
-} from '@norescan/shared';
+} from '@coderecall/shared';
 import crypto from 'node:crypto';
 import { migrateLegacy } from './migration.js';
 import { Cartographer, CausalGraphData, BlastRadiusResult } from './cartographer.js';
@@ -141,20 +141,26 @@ export class NoReScanCore {
   }
 
   /**
-   * Loads existing .norescan/config.json or returns null if uninitialized.
-   * Automatically migrates legacy .repomind/ if present.
+   * Loads existing .coderecall/config.json or returns null if uninitialized.
+   * Automatically migrates legacy .norescan/ or .repomind/ when safe.
    */
   public async loadConfig(): Promise<NoReScanConfig | null> {
-    const configPath = path.join(this.projectRoot, '.norescan', 'config.json');
+    const configPath = path.join(this.projectRoot, '.coderecall', 'config.json');
     let content: string;
     try {
       content = await fs.readFile(configPath, 'utf8');
     } catch {
-      // Check for legacy .repomind/
-      const legacyPath = path.join(this.projectRoot, '.repomind', 'config.json');
+      const hasLegacy = await Promise.all([
+        fs.access(path.join(this.projectRoot, '.norescan', 'config.json')).then(() => true, () => false),
+        fs.access(path.join(this.projectRoot, '.repomind', 'config.json')).then(() => true, () => false),
+      ]);
+      if (!hasLegacy.some(Boolean)) return null;
+      const result = await migrateLegacy(this.projectRoot);
+      if (result.conflict) {
+        defaultLogger.warn(result.message);
+        return null;
+      }
       try {
-        await fs.access(legacyPath);
-        await migrateLegacy(this.projectRoot);
         content = await fs.readFile(configPath, 'utf8');
       } catch {
         return null;
@@ -168,19 +174,20 @@ export class NoReScanCore {
   }
 
   /**
-   * Initializes a new norescan workspace.
+   * Initializes a new CodeRecall workspace.
    */
   public async init(projectName?: string): Promise<NoReScanConfig> {
-    // Check if legacy workspace exists and migrate
-    try {
-      const legacyStat = await fs.stat(path.join(this.projectRoot, '.repomind'));
-      if (legacyStat.isDirectory()) {
-        await migrateLegacy(this.projectRoot);
+    // Check if legacy workspace exists and migrate safely BEFORE creating .coderecall
+    const codeRecallDir = path.join(this.projectRoot, '.coderecall');
+    const codeRecallExists = await fs.stat(codeRecallDir).then((s) => s.isDirectory(), () => false);
+    if (!codeRecallExists) {
+      const result = await migrateLegacy(this.projectRoot);
+      if (result.conflict) {
+        throw new Error(result.message);
       }
-    } catch { }
+    }
 
-    const NoReScanDir = path.join(this.projectRoot, '.norescan');
-    await fs.mkdir(NoReScanDir, { recursive: true });
+    await fs.mkdir(codeRecallDir, { recursive: true });
 
     const name = projectName || path.basename(this.projectRoot);
     const existing = await this.loadConfig();
@@ -194,7 +201,7 @@ export class NoReScanCore {
       projectName: name,
     };
 
-    const configPath = path.join(NoReScanDir, 'config.json');
+    const configPath = path.join(codeRecallDir, 'config.json');
     await fs.writeFile(configPath, JSON.stringify(newConfig, null, 2), 'utf8');
     this.config = newConfig;
 
@@ -212,7 +219,7 @@ export class NoReScanCore {
 
   private initDatabase(): void {
     if (this.db) return;
-    const dbPath = path.join(this.projectRoot, '.norescan', 'norescan.db');
+    const dbPath = path.join(this.projectRoot, '.coderecall', 'coderecall.db');
     this.db = new NoReScanDatabase({ filename: dbPath });
 
     const migrator = new DatabaseMigrator(this.db);
@@ -919,9 +926,9 @@ export class NoReScanCore {
    */
   public async backupDatabase(destinationPath?: string): Promise<string> {
     this.ensureInitialized();
-    const dbPath = path.join(this.projectRoot, '.norescan', 'norescan.db');
+    const dbPath = path.join(this.projectRoot, '.coderecall', 'coderecall.db');
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const dest = destinationPath || path.join(this.projectRoot, '.norescan', `norescan.backup-${timestamp}.db`);
+    const dest = destinationPath || path.join(this.projectRoot, '.coderecall', `coderecall.backup-${timestamp}.db`);
 
     // Run PRAGMA wal_checkpoint(FULL) to ensure all writes are flushed
     try {
@@ -954,12 +961,11 @@ export class NoReScanCore {
 
     // 2. Directory write permission
     try {
-      const testFile = path.join(this.projectRoot, '.norescan', '.write-test');
       this.db.db.exec('SELECT 1;');
       checks.push({
         name: 'Storage Permissions',
         passed: true,
-        message: 'Write and read permissions confirmed for .norescan directory',
+        message: 'Write and read permissions confirmed for .coderecall directory',
       });
     } catch (err: any) {
       checks.push({ name: 'Storage Permissions', passed: false, message: err.message });

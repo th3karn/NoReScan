@@ -1,4 +1,4 @@
-import { DependencyGraph } from '@norescan/dependency-graph';
+import { DependencyGraph } from '@coderecall/dependency-graph';
 
 export interface GraphNode {
   id: string; // relativePath

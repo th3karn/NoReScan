@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { NoReScanCore } from '@norescan/core';
+import { NoReScanCore } from '@coderecall/core';
 import { ErrorParser } from '../src/error-parser.js';
 import { FixerEngine } from '../src/fixer-engine.js';
 

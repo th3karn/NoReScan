@@ -9,7 +9,7 @@ import {
   AgentSession,
   TaskRecord,
   AstMetadata,
-} from '@norescan/shared';
+} from '@coderecall/shared';
 import crypto from 'node:crypto';
 
 export class ProjectRepository {

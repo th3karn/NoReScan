@@ -1,4 +1,4 @@
-import type { NoReScanDatabase } from '@norescan/database';
+import type { NoReScanDatabase } from '@coderecall/database';
 import crypto from 'node:crypto';
 import {
   Organization,
@@ -6,7 +6,7 @@ import {
   OrgRole,
   PlanTier,
   defaultLogger,
-} from '@norescan/shared';
+} from '@coderecall/shared';
 
 const ROLE_HIERARCHY: Record<OrgRole, number> = {
   owner: 4,

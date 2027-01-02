@@ -1,4 +1,4 @@
-import { DependencyType } from '@norescan/shared';
+import { DependencyType } from '@coderecall/shared';
 
 export interface GraphEdge {
   source: string; // File path or ID that has the dependency

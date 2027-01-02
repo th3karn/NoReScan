@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { EncryptedPayload, BackupArchive, defaultLogger } from '@norescan/shared';
+import { EncryptedPayload, BackupArchive, defaultLogger } from '@coderecall/shared';
 import type { NoReScanCore } from './core.js';
 import type { SyncPayload } from './sync.js';
 

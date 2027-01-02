@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createMcpServer } from '../src/server.js';
-import { NoReScanCore } from '@norescan/core';
+import { NoReScanCore } from '@coderecall/core';
 import {
   ListToolsRequestSchema,
   CallToolRequestSchema,

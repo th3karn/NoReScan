@@ -1,4 +1,4 @@
-import { CliResponse } from '@norescan/shared';
+import { CliResponse } from '@coderecall/shared';
 import pc from 'picocolors';
 
 export class CliOutput {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { diffFingerprints } from '../src/diff.js';
 import { FileFingerprint } from '../src/fingerprint.js';
-import { FileSnapshot } from '@norescan/shared';
+import { FileSnapshot } from '@coderecall/shared';
 
 describe('diffFingerprints', () => {
   it('correctly categorizes unchanged, modified, added, deleted, and renamed files', () => {

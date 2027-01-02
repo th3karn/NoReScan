@@ -303,7 +303,7 @@ describe('norescan CLI Commands', () => {
     expect(planOut.success).toBe(true);
     expect(planOut.data.plan).toBe('community');
 
-    const { AuthManager, BillingEngine } = await import('@norescan/core');
+    const { AuthManager, BillingEngine } = await import('@coderecall/core');
     vi.spyOn(AuthManager.prototype, 'whoami').mockReturnValue({account: {email: 'demo@example.com'}} as any);
     vi.spyOn(BillingEngine.prototype, 'createCheckout').mockResolvedValue({amountMinor: 49900} as any);
     const checkoutOut = await runJson(['billing', 'checkout', 'pro', '--provider', 'razorpay']);

@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { NoReScanCore } from '@norescan/core';
-import { normalizePath } from '@norescan/shared';
+import { NoReScanCore } from '@coderecall/core';
+import { normalizePath } from '@coderecall/shared';
 import { DiagnosticError } from './error-parser.js';
+
+export type RepairLevel = 'A' | 'B' | 'C';
 
 export interface FixProposal {
   filePath: string;
@@ -10,6 +12,24 @@ export interface FixProposal {
   replacementText: string;
   reason: string;
   confidence: number;
+  level?: RepairLevel;
+  category?: string;
+}
+
+export interface SafeFixSnapshot {
+  filePath: string;
+  previousContent: string;
+}
+
+export interface SafeFixReport {
+  diagnosedErrors: number;
+  levelA: FixProposal[];
+  levelB: FixProposal[];
+  levelC: FixProposal[];
+  rejectedForbidden: string[];
+  appliedCount: number;
+  changedLines: number;
+  snapshots: SafeFixSnapshot[];
 }
 
 export interface FixResult {
@@ -17,6 +37,31 @@ export interface FixResult {
   proposals: FixProposal[];
   appliedCount: number;
   affectedBlastRadius: string[];
+}
+
+const FORBIDDEN_PATTERNS = [
+  /(?:^|\/)(?:auth|crypto|billing|enterprise)\.(?:ts|js|mjs)$/i,
+  /(?:^|\/)migrations?\//i,
+  /(?:^|\/)supabase\//i,
+  /(?:^|\/)\.github\/workflows\//i,
+  /(?:^|\/)(?:LICENSE|NOTICE|THIRD_PARTY_NOTICES\.md)$/i,
+  /(?:^|\/)\.env/i,
+  /(?:credentials|secret|token|private|\.pem$|\.key$)/i,
+];
+
+export function isForbiddenRepairPath(filePath: string): boolean {
+  const normalized = normalizePath(filePath);
+  return FORBIDDEN_PATTERNS.some((re) => re.test(normalized));
+}
+
+export function classifyDiagnosticLevel(err: DiagnosticError): RepairLevel {
+  if (err.filePath && isForbiddenRepairPath(err.filePath)) return 'C';
+  if (err.errorType === 'import_not_found' && /@(norescan|bugbrain|code-cache)/.test(err.message)) return 'A';
+  if (err.errorType === 'syntax' || err.errorType === 'type_mismatch' || err.errorType === 'test_failure' || err.errorType === 'assertion_failure') {
+    return 'B';
+  }
+  if (err.errorType === 'runtime') return 'C';
+  return 'B';
 }
 
 export class FixerEngine {
@@ -55,6 +100,8 @@ export class FixerEngine {
           replacementText: `@norescan/${pkgName}`,
           reason: `Fixed missing slash in scoped import ${typoMatch[0]}`,
           confidence: 0.95,
+          level: isForbiddenRepairPath(normalized) ? 'C' : 'A',
+          category: 'broken-internal-import',
         });
       }
 
@@ -67,6 +114,8 @@ export class FixerEngine {
           replacementText: `@norescan/${legacyScopeMatch[2]}`,
           reason: `Migrated legacy import ${legacyScopeMatch[0]} to @norescan/${legacyScopeMatch[2]}`,
           confidence: 0.99,
+          level: isForbiddenRepairPath(normalized) ? 'C' : 'A',
+          category: 'legacy-scope-import',
         });
       }
 
@@ -160,5 +209,93 @@ export class FixerEngine {
   public getBlastRadius(proposals: FixProposal[]): string[] {
     const seedFiles = Array.from(new Set(proposals.map((p) => p.filePath)));
     return this.core.cartographer.calculateBlastRadius(seedFiles).blastCone;
+  }
+
+  /**
+   * Applies only Level A (safe, deterministic) proposals within strict bounds,
+   * rejecting any forbidden Level C paths and returning rollback snapshots.
+   */
+  public async applySafeFixes(
+    errors: DiagnosticError[],
+    options: { dryRun?: boolean; maxFiles?: number; maxChangedLines?: number } = {}
+  ): Promise<SafeFixReport> {
+    const maxFiles = options.maxFiles ?? 10;
+    const maxChangedLines = options.maxChangedLines ?? 120;
+    const proposals = await this.diagnose(errors);
+
+    const levelA: FixProposal[] = [];
+    const levelB: FixProposal[] = [];
+    const levelC: FixProposal[] = [];
+    const rejectedForbidden: string[] = [];
+
+    for (const p of proposals) {
+      if (isForbiddenRepairPath(p.filePath) || p.level === 'C') {
+        levelC.push({ ...p, level: 'C' });
+        rejectedForbidden.push(p.filePath);
+      } else if ((p.level ?? 'B') === 'A') {
+        levelA.push({ ...p, level: 'A' });
+      } else {
+        levelB.push({ ...p, level: 'B' });
+      }
+    }
+
+    const snapshots: SafeFixSnapshot[] = [];
+    let appliedCount = 0;
+    let changedLines = 0;
+    const touched = new Set<string>();
+
+    if (!options.dryRun) {
+      for (const p of levelA) {
+        if (!touched.has(p.filePath) && touched.size >= maxFiles) break;
+        const absPath = path.isAbsolute(p.filePath) ? p.filePath : path.join(this.core.projectRoot, p.filePath);
+        try {
+          const content = await fs.readFile(absPath, 'utf8');
+          if (!content.includes(p.originalText)) continue;
+          const updated = content.replaceAll(p.originalText, p.replacementText);
+          const deltaLines = Math.abs(updated.split('\n').length - content.split('\n').length) + 1;
+          if (changedLines + deltaLines > maxChangedLines) break;
+          if (!touched.has(p.filePath)) {
+            snapshots.push({ filePath: p.filePath, previousContent: content });
+          }
+          await fs.writeFile(absPath, updated, 'utf8');
+          touched.add(p.filePath);
+          changedLines += deltaLines;
+          appliedCount++;
+        } catch {
+          // skip unreadable/unwritable file
+        }
+      }
+      for (const file of touched) {
+        try {
+          await this.core.refreshFile(file);
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
+    return {
+      diagnosedErrors: errors.length,
+      levelA,
+      levelB,
+      levelC,
+      rejectedForbidden: Array.from(new Set(rejectedForbidden)),
+      appliedCount,
+      changedLines,
+      snapshots,
+    };
+  }
+
+  /**
+   * Restores files modified by applySafeFixes using captured snapshots.
+   */
+  public async rollbackFixes(snapshots: SafeFixSnapshot[]): Promise<number> {
+    let restored = 0;
+    for (const s of snapshots) {
+      const absPath = path.isAbsolute(s.filePath) ? s.filePath : path.join(this.core.projectRoot, s.filePath);
+      await fs.writeFile(absPath, s.previousContent, 'utf8');
+      restored++;
+    }
+    return restored;
   }
 }

@@ -1,4 +1,4 @@
-import { TaskContextManifest, normalizePath } from '@norescan/shared';
+import { TaskContextManifest, normalizePath } from '@coderecall/shared';
 
 export function estimateTokenCount(text: string): number {
   return Math.ceil(text.length / 4);

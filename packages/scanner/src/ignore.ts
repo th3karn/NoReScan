@@ -1,7 +1,7 @@
 import ignore, { Ignore } from 'ignore';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { isSensitivePath, normalizePath } from '@norescan/shared';
+import { isSensitivePath, normalizePath } from '@coderecall/shared';
 
 export const HARDCODED_IGNORES = [
   '.git',
@@ -14,6 +14,8 @@ export const HARDCODED_IGNORES = [
   'build/**',
   '.turbo',
   '.turbo/**',
+  '.coderecall',
+  '.coderecall/**',
   '.norescan',
   '.norescan/**',
   '.code-cache',

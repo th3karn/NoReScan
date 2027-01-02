@@ -2,7 +2,7 @@ import http from 'node:http';
 import { NoReScanCore } from './core.js';
 import { Cartographer } from './cartographer.js';
 import { renderDashboardHtml } from './dashboard.js';
-import { defaultLogger } from '@norescan/shared';
+import { defaultLogger } from '@coderecall/shared';
 
 export interface ServerOptions {
   port?: number;

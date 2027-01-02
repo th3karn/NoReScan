@@ -223,7 +223,7 @@ importers:
 
   packages/agent-adapters:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -239,7 +239,7 @@ importers:
 
   packages/analyzer:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
       typescript:
@@ -255,24 +255,24 @@ importers:
 
   packages/cli:
     dependencies:
+      '@coderecall/agent-adapters':
+        specifier: workspace:*
+        version: link:../agent-adapters
+      '@coderecall/core':
+        specifier: workspace:*
+        version: link:../core
+      '@coderecall/fixer':
+        specifier: workspace:*
+        version: link:../fixer
+      '@coderecall/mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      '@coderecall/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@modelcontextprotocol/sdk':
         specifier: ^1.6.1
         version: 1.32.2(zod@3.25.76)
-      '@norescan/agent-adapters':
-        specifier: workspace:*
-        version: link:../agent-adapters
-      '@norescan/core':
-        specifier: workspace:*
-        version: link:../core
-      '@norescan/fixer':
-        specifier: workspace:*
-        version: link:../fixer
-      '@norescan/mcp':
-        specifier: workspace:*
-        version: link:../mcp
-      '@norescan/shared':
-        specifier: workspace:*
-        version: link:../shared
       commander:
         specifier: ^13.1.0
         version: 13.1.0
@@ -292,13 +292,13 @@ importers:
 
   packages/context-engine:
     dependencies:
-      '@norescan/database':
+      '@coderecall/database':
         specifier: workspace:*
         version: link:../database
-      '@norescan/dependency-graph':
+      '@coderecall/dependency-graph':
         specifier: workspace:*
         version: link:../dependency-graph
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -314,28 +314,28 @@ importers:
 
   packages/core:
     dependencies:
-      '@norescan/analyzer':
+      '@coderecall/analyzer':
         specifier: workspace:*
         version: link:../analyzer
-      '@norescan/context-engine':
+      '@coderecall/context-engine':
         specifier: workspace:*
         version: link:../context-engine
-      '@norescan/database':
+      '@coderecall/database':
         specifier: workspace:*
         version: link:../database
-      '@norescan/dependency-graph':
+      '@coderecall/dependency-graph':
         specifier: workspace:*
         version: link:../dependency-graph
-      '@norescan/ecosystems':
+      '@coderecall/ecosystems':
         specifier: workspace:*
         version: link:../ecosystems
-      '@norescan/fingerprint':
+      '@coderecall/fingerprint':
         specifier: workspace:*
         version: link:../fingerprint
-      '@norescan/scanner':
+      '@coderecall/scanner':
         specifier: workspace:*
         version: link:../scanner
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -351,7 +351,7 @@ importers:
 
   packages/database:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -367,7 +367,7 @@ importers:
 
   packages/dependency-graph:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -383,7 +383,7 @@ importers:
 
   packages/ecosystems:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
@@ -402,7 +402,7 @@ importers:
 
   packages/fingerprint:
     dependencies:
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -418,19 +418,19 @@ importers:
 
   packages/fixer:
     dependencies:
-      '@norescan/analyzer':
+      '@coderecall/analyzer':
         specifier: workspace:*
         version: link:../analyzer
-      '@norescan/core':
+      '@coderecall/core':
         specifier: workspace:*
         version: link:../core
-      '@norescan/dependency-graph':
+      '@coderecall/dependency-graph':
         specifier: workspace:*
         version: link:../dependency-graph
-      '@norescan/ecosystems':
+      '@coderecall/ecosystems':
         specifier: workspace:*
         version: link:../ecosystems
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -446,18 +446,18 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@coderecall/core':
+        specifier: workspace:*
+        version: link:../core
+      '@coderecall/fixer':
+        specifier: workspace:*
+        version: link:../fixer
+      '@coderecall/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@modelcontextprotocol/sdk':
         specifier: ^1.6.1
         version: 1.32.2(zod@3.25.76)
-      '@norescan/core':
-        specifier: workspace:*
-        version: link:../core
-      '@norescan/fixer':
-        specifier: workspace:*
-        version: link:../fixer
-      '@norescan/shared':
-        specifier: workspace:*
-        version: link:../shared
       zod:
         specifier: ^3.24.2
         version: 3.25.76
@@ -474,10 +474,10 @@ importers:
 
   packages/scanner:
     dependencies:
-      '@norescan/fingerprint':
+      '@coderecall/fingerprint':
         specifier: workspace:*
         version: link:../fingerprint
-      '@norescan/shared':
+      '@coderecall/shared':
         specifier: workspace:*
         version: link:../shared
       ignore:

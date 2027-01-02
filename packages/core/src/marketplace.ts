@@ -1,5 +1,5 @@
-import type { NoReScanDatabase } from '@norescan/database';
-import { ExtensionManifest, defaultLogger } from '@norescan/shared';
+import type { NoReScanDatabase } from '@coderecall/database';
+import { ExtensionManifest, defaultLogger } from '@coderecall/shared';
 
 export class ExtensionRegistry {
   private extensions: Map<string, ExtensionManifest> = new Map();

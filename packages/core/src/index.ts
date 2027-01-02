@@ -1,4 +1,5 @@
 export * from './core.js';
+export { NoReScanCore as CodeRecallCore } from './core.js';
 export * from './migration.js';
 export * from './cartographer.js';
 export * from './dashboard.js';

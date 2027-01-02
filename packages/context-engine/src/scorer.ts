@@ -1,4 +1,4 @@
-import { FileSnapshot, FileAnalysis, DecisionRecord } from '@norescan/shared';
+import { FileSnapshot, FileAnalysis, DecisionRecord } from '@coderecall/shared';
 
 export interface ScoredFile {
   file: FileSnapshot;

@@ -4,9 +4,9 @@ import {
   DependencyRepository,
   DecisionRepository,
   ProjectRepository,
-} from '@norescan/database';
-import { DependencyGraph } from '@norescan/dependency-graph';
-import { TaskContextManifest } from '@norescan/shared';
+} from '@coderecall/database';
+import { DependencyGraph } from '@coderecall/dependency-graph';
+import { TaskContextManifest } from '@coderecall/shared';
 import { extractQueryTokens } from './tokenizer.js';
 import { scoreFileRelevance, scoreDecisionRelevance } from './scorer.js';
 import { formatManifestToMarkdown, estimateTokenCount } from './budgeter.js';

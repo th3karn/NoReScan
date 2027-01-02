@@ -7,7 +7,7 @@ import {
   VerifiedWebhookEvent,
   SubscriptionStatus,
   defaultLogger,
-} from '@norescan/shared';
+} from '@coderecall/shared';
 import { AuthManager, getEntitlementsForPlan } from './auth.js';
 
 export interface CreateCheckoutInput {
