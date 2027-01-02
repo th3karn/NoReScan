@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-const targetVersion = process.argv[2] || root.version;
+const versionArg = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const targetVersion = versionArg || root.version;
 const dirs = fs.readdirSync('packages').filter((d) => fs.statSync(path.join('packages', d)).isDirectory()).sort();
 
 const results = [];
