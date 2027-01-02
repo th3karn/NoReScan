@@ -1,51 +1,26 @@
-# @norescan/cli
+# @coderecall/cli
 
-> Developer CLI binary for NoReScan: persistent codebase memory infrastructure for AI coding agents.
+Universal persistent codebase memory CLI for AI coding agents
 
-[![npm version](https://img.shields.io/npm/v/@norescan/cli.svg)](https://www.npmjs.com/package/@norescan/cli)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![GitHub](https://img.shields.io/badge/GitHub-th3karn%2FNoReScan-brightgreen)](https://github.com/th3karn/NoReScan)
+Part of **CodeRecall** — developed and maintained by **LostGit Solutions**.
 
-Part of the **[NoReScan](https://github.com/th3karn/NoReScan)** persistent codebase memory infrastructure for AI coding agents.
+## Installation
 
----
-
-### Installation
 ```bash
-npm install -g @norescan/cli
-# or run directly with npx
-npx @norescan/cli --help
+npm install -g @coderecall/cli
 ```
 
-### Common Commands
+Or without global installation:
+
 ```bash
-# Initialize NoReScan in current project
-norescan init
-
-# Scan and index codebase
-norescan scan
-
-# Real-time memory indexing (<5ms)
-norescan remember src/index.ts
-
-# Retrieve context for a coding task within token budget
-norescan context "Implement JWT authentication" --budget 8000
-
-# Run tests and auto-heal failures
-norescan test --fix
-
-# Start Model Context Protocol server
-norescan mcp
+npx @coderecall/cli init
 ```
 
----
+## Documentation
 
-## Part of NoReScan
-
-This package is part of the **NoReScan monorepo**. Learn more at:
-- **GitHub Repository**: [https://github.com/th3karn/NoReScan](https://github.com/th3karn/NoReScan)
-- **Main CLI**: [`@norescan/cli`](https://www.npmjs.com/package/@norescan/cli)
+- Main repository: https://github.com/th3karn/CodeRecall
+- Migration from NoReScan: https://github.com/th3karn/CodeRecall/blob/main/docs/MIGRATION_FROM_NORESCAN.md
 
 ## License
 
-Apache-2.0 © LostGit Solutions
+Copyright 2026–2027 LostGit Solutions. Licensed under Apache-2.0. See `LICENSE` and `NOTICE`.
